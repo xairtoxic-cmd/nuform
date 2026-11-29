@@ -509,7 +509,7 @@ let filter = 'all';
 
 // ---------- Formulation page: one screen. The flavour's sachet with the four things in it set around it,
 // a marker on each; hovering or tapping a marker (or its row in the list) opens that ingredient. ----------
-let fmFlav = 'vanilla', fmAt = 0;
+let fmFlav = 'vanilla', fmAt = -1;      // fmAt: the ingredient that is open, -1 for none (nothing is open until a marker is pointed at)
 const capFirst = t => t[0].toUpperCase() + t.slice(1);
 // where each ingredient sits in its flavour's picture, in % of the picture (x, y): monk fruit, water, the extract, citric acid
 const FMX = {
@@ -530,16 +530,19 @@ function setFmDot(k) {
   const root = $('[data-fm]');
   if (!root) return;
   fmAt = k;
-  const [role, name, line] = fmParts(fmFlav)[k], [x, y] = FMX[fmFlav][k];
   $$('.fmx-dot', root).forEach((d, i) => d.setAttribute('aria-pressed', i === k));
   $$('[data-fm-list] li', root).forEach((li, i) => li.toggleAttribute('aria-current', i === k));
   const pop = $('[data-fm-pop]', root);
+  if (k < 0) { pop.className = 'fmx-pop'; return; }       // the cursor has left: the card goes
+  const [role, name, line] = fmParts(fmFlav)[k], [x, y] = FMX[fmFlav][k];
   pop.innerHTML = `<small>0${k + 1} · ${role}</small><b>${name}</b><p>${line}</p>`;
   // the card opens in the empty band between the upper and the lower ingredient, on the marker's own side
   const left = x < 50, upper = y < 50;
   Object.assign(pop.style, { left: left ? '4%' : 'auto', right: left ? 'auto' : '4%', top: upper ? '41%' : 'auto', bottom: upper ? 'auto' : '41%' });
   pop.className = 'fmx-pop'; void pop.offsetWidth; pop.className = 'fmx-pop on';
 }
+document.addEventListener('mouseleave', () => { if (fmAt >= 0) setFmDot(-1); });
+document.addEventListener('click', e => { if (fmAt >= 0 && !matchMedia('(hover: hover)').matches && !e.target.closest('[data-fm-dot], [data-fm-flav]')) setFmDot(-1); }, true);
 // picking a flavour changes the page in place: its colour, its picture and markers, the third ingredient and the words that name it
 function setFmFlav(id) {
   const F = FLAVORS.find(x => x.id === id), root = $('[data-fm]');
@@ -994,6 +997,7 @@ const views = {
         ${parts.map(([role, name], k) => `
           <button type="button" class="fmx-dot" data-fm-dot="${k}" style="left:${FMX[fl][k][0]}%;top:${FMX[fl][k][1]}%" aria-label="${role}: ${name}"><b>${k + 1}</b></button>`).join('')}
         <div class="fmx-pop" data-fm-pop aria-live="polite"></div>
+        <p class="fmx-hint" aria-hidden="true">Tap a number to see what it is</p>
       </div>
       <div class="fmx-info">
         <p class="pdp-crumbs"><a href="#/">Home</a> / Formulation</p>
@@ -1831,6 +1835,7 @@ function initFlav() {
 document.addEventListener('mouseover', e => {
   const d = e.target.closest && e.target.closest('[data-fm-dot]');
   if (d && +d.dataset.fmDot !== fmAt) setFmDot(+d.dataset.fmDot);
+  else if (!d && fmAt >= 0 && matchMedia('(hover: hover)').matches) setFmDot(-1);      // off the marker and off its row: closed
   const b = e.target.closest && e.target.closest('[data-flav-pick]');
   if (b) { clearInterval(flavTimer); pickFlav(+b.dataset.flavPick); }
 });
@@ -2007,7 +2012,7 @@ document.addEventListener('click', e => {
   if (t.dataset.lineQty) return cart.set(t.dataset.lineQty, (cart.items[t.dataset.lineQty] || 0) + +t.dataset.d);
   if (t.dataset.lineRemove) return cart.set(t.dataset.lineRemove, 0);
   if (t.dataset.fmFlav) return setFmFlav(t.dataset.fmFlav);
-  if (t.dataset.fmDot) return setFmDot(+t.dataset.fmDot);
+  if (t.dataset.fmDot) return setFmDot(!matchMedia('(hover: hover)').matches && fmAt === +t.dataset.fmDot ? -1 : +t.dataset.fmDot);
   if (t.dataset.coNext) return coNext(+t.dataset.coNext);
   if (t.dataset.coEdit) { co.step = +t.dataset.coEdit; return route(false); }
 });

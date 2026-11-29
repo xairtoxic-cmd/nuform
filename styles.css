@@ -1701,3 +1701,11 @@ h1.serif, h2.serif, .claims.serif { font-family: var(--display); font-weight: 80
   .fmx-pop.on { animation: fadeIn .4s ease both; }
   .fmx-pop p { font-size: 13.5px; }
 }
+
+/* the formula card is there only while a marker is pointed at; on a phone a line says what the numbers are for */
+.fmx-pop:not(.on) { animation: none; opacity: 0; }
+.fmx-hint { display: none; }
+@media (max-width: 1000px) {
+  .fmx-hint { display: block; position: absolute; left: var(--pad); right: var(--pad); top: 100%; padding-top: 16px; font-size: 13px; color: rgba(20, 20, 20, .6); transition: opacity .3s ease; }
+  .fmx-pop.on + .fmx-hint { opacity: 0; }
+}
