@@ -1591,3 +1591,23 @@ h1.serif, h2.serif, .claims.serif { font-family: var(--display); font-weight: 80
 /* the pourer row a little lower */
 .pourer-shot { height: clamp(380px, 34vw, 540px); }
 @media (max-width: 760px) { .pourer-shot { height: 360px; } }
+
+/* ---------- Section bars: their links. The small triangle bullets looked out of place (the user); each link is now
+   its words and a round outlined arrow, the same family as the round add button. ---------- */
+.bar nav { gap: 26px; }
+.bar nav .arrow { gap: 10px; font-size: 14px; font-weight: 500; }
+.bar nav .arrow::before { display: none; }
+.bar nav .arrow::after { content: ''; flex: none; width: 30px; height: 30px; border: 1px solid #141414; border-radius: 50%;
+  background: transparent center / 13px 13px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23141414' stroke-width='1.7'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E");
+  transition: background-color .25s ease, transform .45s var(--ease); }
+@media (hover: hover) {
+  .bar nav .arrow:hover::after { background-color: #141414; transform: translateX(3px);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.7'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E"); }
+}
+@media (max-width: 760px) {
+  .bar nav { gap: 14px; }
+  .bar nav .arrow { gap: 7px; font-size: 13.5px; }
+  .bar nav .arrow::after { width: 24px; height: 24px; background-size: 11px 11px; }
+  /* two links do not fit beside the title on a phone: the first keeps its words, the rest keep theirs too but lose the circle */
+  .bar nav .arrow:not(:last-child)::after { display: none; }
+}
