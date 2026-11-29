@@ -154,6 +154,8 @@ const POUR = {
   pistachio: { x0: .906, x1: .809, xi: 0.7527, hz: 0.7388, top: '#D6DBB4', left: ['#D8DEBA', '#E0E5C5'], right: ['#B2B98A', '#C0C99D'] },
   caramel:   { x0: .899, x1: .745, xi: 0.7835, hz: 0.7626, top: '#D0774F', left: ['#CA6E49', '#E48356'], right: ['#A4502E', '#B95D38'] },
 };
+// flavours whose "into the cup" photograph also has a looping film, assets/video/<flavour>-cup.mp4
+const CUP = [];
 const pourDrift = P => Math.abs(P.x1 - P.x0) * 1.25 + .03;      // how much wider than the frame the film is shown
 const pourX = P => { const d = pourDrift(P); return ((Math.max(P.x0, P.x1) * (1 + d) - d) + Math.min(P.x0, P.x1) * (1 + d)) / 2; };
 // the colour of the ingredient itself, for the flavour dots on the product page
@@ -617,8 +619,10 @@ const views = {
         <p class="film-cap"><span>${FILM_NAMES[fl + '-glide']}</span><a href="#/still-life">All films</a></p>
       </div>
       <div class="pour-still ${X > P.xi ? 'fade-left' : 'fade-right'}">
-        <img src="assets/p/pour-${fl}.webp" srcset="assets/s/pour-${fl}.webp 760w, assets/p/pour-${fl}.webp 2200w" sizes="(max-width: 760px) 210vw, 100vw"
-          alt="A thread of ${p.name} syrup falling into a glass of iced coffee" loading="lazy">
+        ${CUP.includes(fl)
+          ? `<video src="assets/video/${fl}-cup.mp4?v=1" poster="assets/p/pour-${fl}.webp" muted loop playsinline preload="none" aria-label="A thread of ${p.name} syrup falling into a glass of iced coffee"></video>`
+          : `<img src="assets/p/pour-${fl}.webp" srcset="assets/s/pour-${fl}.webp 760w, assets/p/pour-${fl}.webp 2200w" sizes="(max-width: 760px) 210vw, 100vw"
+          alt="A thread of ${p.name} syrup falling into a glass of iced coffee" loading="lazy">`}
         <div class="pour-copy">
           <h2 class="display" data-rv>${rvLines('Then into', 'the cup.')}</h2>
           <p>One 10 mL dose of ${p.name}, straight into hot or iced coffee.</p>
@@ -1227,8 +1231,11 @@ function fitHero() {
   const hero = $('[data-hero]');
   if (!hero) return;
   const cw = hero.clientWidth, ch = hero.clientHeight, a = 16 / 9, cover = Math.max(cw, ch * a);
+  // on a phone the films are far wider than the screen is: show all of the film, edge to edge, rather than crop it to the carton
+  const whole = matchMedia('(max-width: 760px)').matches;
   $$('.slide', hero).forEach((el, i) => {
     const v = $('video', el), c = CARTON_X[HERO[i].id] || .5;
+    if (whole) return Object.assign(v.style, { width: cw + 'px', height: cw / a + 'px', left: '0px', top: '0px' });
     const need = cw / (2 * Math.min(c, 1 - c));                 // how wide the film must be for the carton to reach the centre
     const w = Math.min(Math.max(cover, need), cover * 1.28), h = w / a;
     // the wordmark is centred on the window, scrollbar included, so the carton aims for the same line
@@ -1268,7 +1275,26 @@ function showShot(i) {
     if (k === i) { v.currentTime = 0; v.play().catch(() => {}); } else v.pause();
   });
   $$('[data-shot]').forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+  // keep the chosen thumbnail in view when the row scrolls sideways
+  const b = $(`[data-shot="${i}"]`), row = b && b.parentElement;
+  if (row && row.scrollWidth > row.clientWidth) row.scrollTo({ left: b.offsetLeft - row.offsetLeft - (row.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
 }
+// a sideways swipe on the photo moves to the next or previous one
+let swipe = null, swipedAt = 0;
+document.addEventListener('touchstart', e => {
+  const on = e.target.closest && e.target.closest('[data-shots] .shot');
+  swipe = on && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+}, { passive: true });
+document.addEventListener('touchend', e => {
+  if (!swipe) return;
+  const t = e.changedTouches[0], dx = t.clientX - swipe.x, dy = t.clientY - swipe.y;
+  swipe = null;
+  if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+  const shots = $$('[data-shots] .shot'), at = shots.findIndex(el => el.classList.contains('on'));
+  const next = Math.max(0, Math.min(shots.length - 1, at + (dx < 0 ? 1 : -1)));
+  swipedAt = Date.now();
+  if (next !== at) showShot(next);
+}, { passive: true });
 
 // ---------- Phone menu ----------
 const menu = $('[data-menu]');
@@ -1380,7 +1406,7 @@ const welcome = $('[data-welcome]');
 function renderWelcome() {
   welcome.innerHTML = `
     <div class="welcome-top">
-      <span class="wordmark">NUFORM</span>
+      <a class="wordmark" href="#/" data-welcome-close>NUFORM</a>
       <button type="button" class="arrow" data-welcome-close>${quiz.cup && quiz.pace ? 'Continue to the site' : 'Skip to the site'}</button>
     </div>${views.find()}`;
   welcome.scrollTop = 0;
@@ -1450,10 +1476,15 @@ function route(scroll = true) {
 // ---------- Events ----------
 document.addEventListener('click', e => {
   const z = e.target.closest('[data-zoom]');
-  if (z && !e.target.closest('button, a')) return openLb(z);
+  if (z && !e.target.closest('button, a')) return Date.now() - swipedAt < 450 ? null : openLb(z);
   if (e.target === lb) return closeLb();
   const t = e.target.closest('button, a, .scrim');
   if (!t) return;
+  if (t.matches('.wordmark') && ['', '#', '#/'].includes(location.hash)) {
+    e.preventDefault();
+    closeMenu(); closeWelcome();
+    return window.scrollTo({ top: 0, behavior: REVEAL ? 'smooth' : 'auto' });
+  }
   if (t.matches('[data-lb-close]')) return closeLb();
   if (t.matches('[data-lb-prev]')) return showLb(lbAt - 1);
   if (t.matches('[data-lb-next]')) return showLb(lbAt + 1);
