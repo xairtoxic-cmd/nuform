@@ -1716,3 +1716,7 @@ h1.serif, h2.serif, .claims.serif { font-family: var(--display); font-weight: 80
 .policy-part p + .policy-list, .policy-part .policy-list + p { margin-top: 10px; }
 .policy-part p a, .policy-list a { text-decoration: underline; text-underline-offset: 3px; }
 .policy-part b { font-weight: 500; }
+
+/* the store's address on the Contact page */
+.policy-mail a { font-family: var(--display); font-weight: 800; font-size: clamp(22px, 2.6vw, 38px); letter-spacing: -.03em; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.policy-mail + p { margin-top: 12px; }

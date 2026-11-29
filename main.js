@@ -280,6 +280,9 @@ const FAQ = () => [
     ['Do you supply cafés?', '<p>Yes. The bottle is made for the bar and the sachets for the table.</p><p><a class="arrow" href="#/cafes">For cafés</a></p>'],
   ]],
 ];
+// the store's address (the user's own domain, bought 29 Nov 2026). One place to change it.
+const EMAIL = 'hello@drinknuform.com';
+const mailLink = (subject = '') => `<a href="mailto:${EMAIL}${subject ? '?subject=' + encodeURIComponent(subject) : ''}">${EMAIL}</a>`;
 const POLICY = {
   shipping: ['Shipping', 'Where we deliver and what it costs.', [
     ['Where we ship', '<p>We ship worldwide.</p>'],
@@ -290,7 +293,7 @@ const POLICY = {
   ]],
   returns: ['Returns', 'What happens if something is wrong with your order.', [
     ['No returns on food', '<p>NUFORM is a food product, so we do not accept returns.</p>'],
-    ['Damaged or wrong orders', '<p>If your order arrives damaged, or is not what you ordered, tell us your order number and send a photo. We will replace it or refund it.</p>'],
+    ['Damaged or wrong orders', `<p>If your order arrives damaged, or is not what you ordered, email ${mailLink('My order')} with your order number and a photo. We will replace it or refund it.</p>`],
     ['Subscriptions', '<p>You can skip, change or cancel a subscription at any time before the next delivery is packed.</p>'],
   ]],
   privacy: ['Privacy Policy', 'What we collect, why, who sees it, and the choices you have.', [
@@ -337,9 +340,9 @@ const POLICY = {
         <li>stop sending you marketing emails.</li>
       </ul>
       <p><b>United States residents.</b> Several states, including California, Colorado, Connecticut, Virginia, Texas and others, give residents the rights above by law, along with the right to opt out of the sale of personal information or its use for targeted advertising. We do neither, so there is nothing to opt out of. We will not treat you differently for using any of these rights.</p>
-      <p><b>How to ask.</b> Contact us through the <a href="#/contact">contact page</a> and tell us what you would like. We may ask for details, such as an order number, to confirm the request really comes from you. Someone you authorise can ask on your behalf if they can show your permission. We aim to answer within 30 days. If we turn a request down we will say why, and you can ask us to look at it again.</p>`],
+      <p><b>How to ask.</b> Email ${mailLink('Privacy request')} and tell us what you would like. We may ask for details, such as an order number, to confirm the request really comes from you. Someone you authorise can ask on your behalf if they can show your permission. We aim to answer within 30 days. If we turn a request down we will say why, and you can ask us to look at it again.</p>`],
     ['Security', '<p>We use reasonable technical and organisational safeguards to protect personal information, and we limit access to the people and providers who need it. No website or method of storage is perfectly secure, so we cannot promise absolute security. If something goes wrong that affects your information, we will tell you as the law requires.</p>'],
-    ['Children', '<p>This site is meant for adults, and orders can only be placed by someone aged 18 or over. We do not knowingly collect personal information from children under 13. If you believe a child has given us their information, contact us and we will delete it.</p>'],
+    ['Children', '<p>This site is meant for adults, and orders can only be placed by someone aged 18 or over. We do not knowingly collect personal information from children under 13. If you believe a child has given us their information, email us and we will delete it.</p>'],
     ['How long we keep it', `<ul class="policy-list">
         <li><b>Orders:</b> for as long as needed to deliver and support the order, and afterwards for as long as tax and accounting rules require.</li>
         <li><b>Subscriptions:</b> while the subscription is active, then as for orders.</li>
@@ -348,7 +351,7 @@ const POLICY = {
       </ul>`],
     ['Other countries', '<p>We ship worldwide and work with providers in more than one country, so your information may be handled outside the country you live in. Wherever it is handled, it stays under the protections described here.</p>'],
     ['Changes to this policy', '<p>If we change this policy we will post the new version here and change the date at the top. If a change is significant, we will also tell customers by email before it takes effect.</p>'],
-    ['Contact us', '<p>Questions about this policy, or a request about your information, can be sent through the <a href="#/contact">contact page</a>.</p>'],
+    ['Contact us', `<p>Questions about this policy, or a request about your information, can be sent to ${mailLink('Privacy')}.</p>`],
   ], 'Last updated 29 November 2026'],
   terms: ['Terms', 'The basics of buying from us.', [
     ['Orders', '<p>An order is confirmed when you receive a confirmation email. Prices and availability can change before that point.</p>'],
@@ -358,9 +361,10 @@ const POLICY = {
     ['This site', '<p>The site and everything on it belong to NUFORM.</p>'],
   ]],
   contact: ['Contact', 'How to reach us.', [
-    ['Questions', '<p>Most answers are on the questions page.</p><p><a class="arrow" href="#/faq">Questions</a></p>'],
-    ['Cafés and stockists', '<p>Tell us about your café and we will come back to you.</p><p><a class="arrow" href="#/cafes">Enquire</a></p>'],
-    ['Everything else', '<p>A contact address will be listed here at launch.</p>'],
+    ['Email', `<p class="policy-mail">${mailLink()}</p><p>For anything about the products, an order or the site. We read every message.</p>`],
+    ['About an order', `<p>Include your order number so we can find it quickly. If something arrived damaged or wrong, add a photo.</p><p><a class="arrow" href="#/returns">Returns</a></p>`],
+    ['Cafés and stockists', `<p>Tell us about your café and we will come back to you, or write to ${mailLink('Wholesale')}.</p><p><a class="arrow" href="#/cafes">Enquire</a></p>`],
+    ['Quick answers', '<p>Most answers are on the questions page.</p><p><a class="arrow" href="#/faq">Questions</a></p>'],
   ]],
 };
 const policyPage = k => { const [h, sub, parts, dated] = POLICY[k]; return `
@@ -1265,7 +1269,7 @@ const views = {
           ${field('Email', 'email', 'email', 'email')}
           <label class="field"><span>Message</span><textarea name="message" rows="4"></textarea></label>
           <button class="btn" type="submit">Send enquiry</button>
-          <p class="form-note" data-enquiry-note hidden>Enquiries are not connected yet. Nothing was sent.</p>
+          <p class="form-note" data-enquiry-note hidden>Your email app should open with the enquiry ready to send. If it does not, write to ${mailLink('Wholesale')}.</p>
         </form>
       </div>
     </section>`;
@@ -2101,6 +2105,10 @@ document.addEventListener('change', e => {
 document.addEventListener('submit', e => {
   if (!e.target.matches('[data-enquiry]')) return;
   e.preventDefault();
+  // no server behind this page yet: the enquiry is handed to the visitor's own email app, addressed to the store
+  const f = new FormData(e.target), v = k => (f.get(k) || '').toString().trim();
+  const body = [`Café: ${v('cafe')}`, `Name: ${v('name')}`, `City: ${v('city')}`, `Email: ${v('email')}`, '', v('message')].join('\n');
+  location.href = `mailto:${EMAIL}?subject=${encodeURIComponent('Café enquiry' + (v('cafe') ? ': ' + v('cafe') : ''))}&body=${encodeURIComponent(body)}`;
   $('[data-enquiry-note]').hidden = false;
 });
 // the shop menu folds away once a link in it has been followed
