@@ -138,9 +138,10 @@ const FILM_NAMES = {
   'caramel-pour': 'No. 04, poured', 'caramel-glide': 'No. 04, rail',
 };
 const HERO = FLAVORS.map(f => ({ id: f.id, ...FILM(f.id, 'pour') }));
-// a phone or any upright screen: the wide films do not fit it, the tall ones do
+// a phone or any upright screen: the wide films do not fit it, the tall ones do (the carton and the two things beside it,
+// large, with the studio carried on above and below; see build_tall.py)
 const heroTall = () => matchMedia('(max-width: 760px), (max-aspect-ratio: 1/1)').matches;
-const TALL = { w: 1080, h: 2340, y1: 1708 };   // the tall frame, and the row where the film proper ends inside it
+const TALL = { w: 1080, h: 2340, y1: 1900 };   // the tall frame, and the row where the film proper ends inside it
 const FLAVOUR_LINE = {
   vanilla: 'Madagascar vanilla extract. Warm, rounded, aromatic.',
   coconut: 'Organic coconut extract. Crisp, creamy, subtly toasted.',
@@ -385,7 +386,7 @@ const views = {
       <h1 class="sr-only">NUFORM, a natural liquid sweetener in four flavours</h1>
       ${HERO.map((h, i) => `
         <a class="slide ${i ? '' : 'on'}" href="#/product/${h.id}">
-          <video src="${tall ? `assets/video/${h.id}-tall.mp4?v=1` : h.video}" poster="${tall ? `assets/video/${h.id}-tall.jpg?v=1` : h.poster}" muted loop playsinline preload="${i ? 'none' : 'auto'}"></video>
+          <video src="${tall ? `assets/video/${h.id}-tall.mp4?v=2` : h.video}" poster="${tall ? `assets/video/${h.id}-tall.jpg?v=2` : h.poster}" muted loop playsinline preload="${i ? 'none' : 'auto'}"></video>
           <div class="hero-cap"><span><b>No. ${FLAVORS[i].no}</b>${FLAVORS[i].name}</span><span class="hero-go">View Item</span></div>
         </a>`).join('')}
       <div class="dots">${HERO.map((h, i) => `<button type="button" data-slide="${i}" aria-pressed="${!i}" aria-label="Show film ${i + 1}"></button>`).join('')}</div>
