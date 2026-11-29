@@ -1709,3 +1709,10 @@ h1.serif, h2.serif, .claims.serif { font-family: var(--display); font-weight: 80
   .fmx-hint { display: block; position: absolute; left: var(--pad); right: var(--pad); top: 100%; padding-top: 16px; font-size: 13px; color: rgba(20, 20, 20, .6); transition: opacity .3s ease; }
   .fmx-pop.on + .fmx-hint { opacity: 0; }
 }
+
+/* policy pages: lists, and links inside the text */
+.policy-list { display: grid; gap: 7px; max-width: 58ch; padding-left: 1.15em; font-size: 15.5px; line-height: 1.6; }
+.policy-list li::marker { color: rgba(20, 20, 20, .45); }
+.policy-part p + .policy-list, .policy-part .policy-list + p { margin-top: 10px; }
+.policy-part p a, .policy-list a { text-decoration: underline; text-underline-offset: 3px; }
+.policy-part b { font-weight: 500; }

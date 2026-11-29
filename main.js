@@ -293,13 +293,63 @@ const POLICY = {
     ['Damaged or wrong orders', '<p>If your order arrives damaged, or is not what you ordered, tell us your order number and send a photo. We will replace it or refund it.</p>'],
     ['Subscriptions', '<p>You can skip, change or cancel a subscription at any time before the next delivery is packed.</p>'],
   ]],
-  privacy: ['Privacy', 'What we keep, and why.', [
-    ['What this site stores today', '<p>Your bag and your wishlist are saved in your own browser, so they are still there when you come back. Nothing is sent to us.</p>'],
-    ['When you order', '<p>At checkout we ask for your name, email address, delivery address and payment. We use them to deliver your order and to contact you about it. Payment details are handled by the payment provider and are not stored by us.</p>'],
-    ['Emails', '<p>If you join the list, we email you about new flavours and releases. Every email has a link to unsubscribe.</p>'],
-    ['Who we share with', '<p>Only the companies that help us fulfil your order, such as the carrier and the payment provider. We do not sell personal data.</p>'],
-    ['Your choices', '<p>You can ask to see, correct or delete the details we hold about you.</p>'],
-  ]],
+  privacy: ['Privacy Policy', 'What we collect, why, who sees it, and the choices you have.', [
+    ['In short', `<ul class="policy-list">
+      <li>We collect what we need to take, deliver and support your order, and nothing we do not need.</li>
+      <li>Card details go straight to the payment provider. We never see or store your card number.</li>
+      <li>We do not sell your personal information.</li>
+      <li>You can ask to see, correct or delete what we hold about you, and you can stop marketing emails at any time.</li>
+    </ul>`],
+    ['Who we are', '<p>NUFORM makes and sells natural liquid sweeteners. This policy covers this website and any order, subscription or enquiry made through it. In this policy, "we" and "us" mean NUFORM, and "personal information" means information that identifies you or can reasonably be linked to you.</p>'],
+    ['Information we collect', `<p><b>Information you give us.</b></p>
+      <ul class="policy-list">
+        <li><b>Order details:</b> your name, email address, delivery address, the products you order and, for a subscription, the schedule you choose.</li>
+        <li><b>Payment:</b> handled by our payment provider. We receive confirmation that you paid and the last digits and type of the card, not the card number.</li>
+        <li><b>Messages:</b> what you write to us, including café and stockist enquiries.</li>
+        <li><b>Email list:</b> your email address, if you sign up for news.</li>
+      </ul>
+      <p><b>Information collected automatically.</b> When you visit, the servers that deliver the site receive standard technical details: your IP address, browser and device type, and the pages requested. The site loads its typefaces from third-party font services, which receive the same technical details.</p>
+      <p><b>Information kept on your device.</b> Your bag, your wishlist and a few display settings are saved in your own browser so they are still there when you come back. That information stays on your device unless you place an order.</p>`],
+    ['How we use it', `<ul class="policy-list">
+        <li>To take payment for, pack and deliver your order, and to manage a subscription.</li>
+        <li>To email you about your order: confirmation, shipping updates and anything that goes wrong.</li>
+        <li>To answer your questions and enquiries.</li>
+        <li>To send news about flavours and releases, only if you signed up. Every email has an unsubscribe link.</li>
+        <li>To keep the site working, understand how it is used and make it better.</li>
+        <li>To prevent fraud and misuse, and to meet legal, tax and accounting duties.</li>
+      </ul>`],
+    ['Who we share it with', `<p>We share personal information only with those who need it to do a job for us, and only what that job needs:</p>
+      <ul class="policy-list">
+        <li><b>Payment providers</b>, to process your payment.</li>
+        <li><b>Carriers and fulfilment partners</b>, to deliver your order.</li>
+        <li><b>Technology providers</b> that host the site, send our emails and help us support customers.</li>
+        <li><b>Authorities or advisers</b>, where the law requires it or where it is needed to protect our customers, our rights or the public.</li>
+        <li><b>A successor</b>, if NUFORM is ever sold or merged. Your information would stay under the promises made here.</li>
+      </ul>
+      <p>We do not sell personal information, and we do not pass it to others for their own advertising.</p>`],
+    ['Cookies and similar storage', `<p>This site does not use advertising cookies. It uses your browser's storage for the things that make the shop work: your bag, your wishlist, and remembering that you have already seen the opening question.</p>
+      <p>If we add measurement or advertising tools in future, this page will be updated first, and where the law gives you a choice you will be asked before they are switched on. You can clear or block site storage in your browser's settings at any time; the bag and wishlist will then start empty.</p>`],
+    ['Your privacy rights', `<p>Wherever you live, you can ask us to:</p>
+      <ul class="policy-list">
+        <li>tell you what personal information we hold about you and give you a copy;</li>
+        <li>correct information that is wrong or out of date;</li>
+        <li>delete your information, unless we must keep it, for example for tax records or an order still in progress;</li>
+        <li>stop sending you marketing emails.</li>
+      </ul>
+      <p><b>United States residents.</b> Several states, including California, Colorado, Connecticut, Virginia, Texas and others, give residents the rights above by law, along with the right to opt out of the sale of personal information or its use for targeted advertising. We do neither, so there is nothing to opt out of. We will not treat you differently for using any of these rights.</p>
+      <p><b>How to ask.</b> Contact us through the <a href="#/contact">contact page</a> and tell us what you would like. We may ask for details, such as an order number, to confirm the request really comes from you. Someone you authorise can ask on your behalf if they can show your permission. We aim to answer within 30 days. If we turn a request down we will say why, and you can ask us to look at it again.</p>`],
+    ['Security', '<p>We use reasonable technical and organisational safeguards to protect personal information, and we limit access to the people and providers who need it. No website or method of storage is perfectly secure, so we cannot promise absolute security. If something goes wrong that affects your information, we will tell you as the law requires.</p>'],
+    ['Children', '<p>This site is meant for adults, and orders can only be placed by someone aged 18 or over. We do not knowingly collect personal information from children under 13. If you believe a child has given us their information, contact us and we will delete it.</p>'],
+    ['How long we keep it', `<ul class="policy-list">
+        <li><b>Orders:</b> for as long as needed to deliver and support the order, and afterwards for as long as tax and accounting rules require.</li>
+        <li><b>Subscriptions:</b> while the subscription is active, then as for orders.</li>
+        <li><b>Email list:</b> until you unsubscribe.</li>
+        <li><b>Enquiries:</b> for as long as it takes to deal with them, and a reasonable time after.</li>
+      </ul>`],
+    ['Other countries', '<p>We ship worldwide and work with providers in more than one country, so your information may be handled outside the country you live in. Wherever it is handled, it stays under the protections described here.</p>'],
+    ['Changes to this policy', '<p>If we change this policy we will post the new version here and change the date at the top. If a change is significant, we will also tell customers by email before it takes effect.</p>'],
+    ['Contact us', '<p>Questions about this policy, or a request about your information, can be sent through the <a href="#/contact">contact page</a>.</p>'],
+  ], 'Last updated 29 November 2026'],
   terms: ['Terms', 'The basics of buying from us.', [
     ['Orders', '<p>An order is confirmed when you receive a confirmation email. Prices and availability can change before that point.</p>'],
     ['Prices', '<p>Prices are shown before shipping and tax, which are added at checkout.</p>'],
@@ -313,13 +363,13 @@ const POLICY = {
     ['Everything else', '<p>A contact address will be listed here at launch.</p>'],
   ]],
 };
-const policyPage = k => { const [h, sub, parts] = POLICY[k]; return `
+const policyPage = k => { const [h, sub, parts, dated] = POLICY[k]; return `
     ${pageHead(h, sub)}
     <section class="policy">
-      <p class="policy-note">Draft. To be reviewed before launch.</p>
+      <p class="policy-note">${dated ? dated + ' · ' : ''}Draft. To be reviewed before launch.</p>
       ${parts.map(([t, b]) => `<div class="policy-part"><h2>${t}</h2><div>${b}</div></div>`).join('')}
       <nav class="policy-nav" aria-label="Help pages">
-        ${[['Questions', 'faq'], ...Object.keys(POLICY).map(x => [POLICY[x][0], x])].filter(([, x]) => x !== k).map(([l, x]) => `<a class="arrow" href="#/${x}">${l}</a>`).join('')}
+        ${[['Questions', 'faq'], ...Object.keys(POLICY).map(x => [POLICY[x][0].replace(' Policy', ''), x])].filter(([, x]) => x !== k).map(([l, x]) => `<a class="arrow" href="#/${x}">${l}</a>`).join('')}
       </nav>
     </section>`; };
 
@@ -1084,9 +1134,10 @@ const views = {
       ['The range', 'Four flavours', 'Vanilla, Coconut, Pistachio and Caramel. One box each, no variety packs. Clean formulation is the baseline, not the headline.'],
     ];
     const shots = [
-      ['assets/niche.webp', 'NUFORM No. 02 Coconut carton standing in an arched plaster niche', 'The carton'],
-      ['assets/plinth.webp', 'NUFORM No. 02 Coconut carton on a travertine plinth beside an opened coconut', 'The ingredient'],
-      ['assets/p/wide-cartons.webp', 'The four NUFORM cartons in a row', 'The four'],
+      // three colours, three views of the same thing: in the cup, in the box, in the formula (each crop keeps its subject whole)
+      ['assets/p/pour-coconut.webp', 'A thread of coconut syrup falling into a glass of iced coffee', 'In the cup', '66% 50%'],
+      ['assets/p/pistachio-box-inside.webp', 'The Pistachio carton with its front taken away, sachets and pistachios inside', 'In the box', '50% 58%'],
+      ['assets/p/formula-caramel.webp', 'The Caramel sachet with monk fruit, water, caramel and citric acid around it', 'In the formula', '50% 50%'],
     ];
     const box = byId('vanilla'), bottle = byId('vanilla-bottle'), pourer = byId('pourer');
     const thumb = q => `assets/s/${q.image.split('/').pop()}`;
@@ -1111,9 +1162,9 @@ const views = {
       </div>
     </section>
     <section class="about-strip">
-      ${shots.map(([src, alt, cap]) => `
+      ${shots.map(([src, alt, cap, pos]) => `
         <figure data-zoom="${src}" data-alt="${alt}">
-          <div><img ${pic(src, '(max-width: 760px) 70vw, 33vw')} alt="${alt}"></div>
+          <div><img ${pic(src, '(max-width: 760px) 70vw, 33vw')} alt="${alt}" style="object-position:${pos}"></div>
           <figcaption>${cap}</figcaption>
         </figure>`).join('')}
     </section>
