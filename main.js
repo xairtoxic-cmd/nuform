@@ -139,7 +139,8 @@ const banner = ({ title, sub = '', crumb = '', src, video, poster, pos = '50% 50
       ${sub ? `<p class="banner-sub">${sub}</p>` : ''}
     </div>
   </section>`;
-const FILM = (f, kind) => ({ video: `assets/video/${f}-${kind}.mp4?v=4`, poster: `assets/video/${f}-${kind}.jpg` });
+const FILM_V = { 'coconut-glide': 5 };   // a film whose file was replaced gets its own number here (the rest are on 4)
+const FILM = (f, kind) => ({ video: `assets/video/${f}-${kind}.mp4?v=${FILM_V[`${f}-${kind}`] || 4}`, poster: `assets/video/${f}-${kind}.jpg` });
 const FILM_NAMES = {
   'vanilla-pour': 'No. 01, poured', 'vanilla-glide': 'No. 01, spiral',
   'coconut-pour': 'No. 02, poured', 'coconut-glide': 'No. 02, gutters',
@@ -165,7 +166,7 @@ const CARTON_X = { vanilla: .479, coconut: .486, pistachio: .402, caramel: .505 
 // asked for that to go so the stream "just falls into the cup" (measured per film: glide_ruler.py)
 const POUR = {
   vanilla:   { x0: .827, x1: .791, xi: 0.6957, hz: 0.6704, mz: 1.80, mX: .72, mk: 1.67, join: '#F8F4FA', cut: .855, top: '#F0DFCB', left: ['#F1DDC5', '#F3E7D7'], right: ['#DDBFA3', '#E6D1BC'] },
-  coconut:   { x0: .585, x1: .504, xi: 0.6252, hz: 0.6391, mz: 1.70, mX: .35, mk: 1.50, join: '#EAEBF5', cut: .805, top: '#B3D8EB', left: ['#BBDAEE', '#C5E0F1'], right: ['#90BCD5', '#A5C8DE'] },
+  coconut:   { x0: .5839, x1: .5565, pp: 1, xi: 0.6252, hz: 0.6391, mz: 1.70, mX: .35, mk: 1.50, join: '#EAEBF5', cut: .805, top: '#B3D8EB', left: ['#BBDAEE', '#C5E0F1'], right: ['#90BCD5', '#A5C8DE'] },
   pistachio: { x0: .906, x1: .809, xi: 0.7527, hz: 0.7191, mz: 1.75, mX: .87, mk: 1.52, join: '#E4E4C4', cut: .915, top: '#D6DBB4', left: ['#D8DEBA', '#E0E5C5'], right: ['#B2B98A', '#C0C99D'] },
   caramel:   { x0: .899, x1: .745, xi: 0.7835, hz: 0.7447, mz: 1.75, mX: .88, mk: 1.43, join: '#EBE7BA', cut: .855, top: '#D0774F', left: ['#CA6E49', '#E48356'], right: ['#A4502E', '#B95D38'] },
 };
@@ -338,17 +339,19 @@ const cascade = () => {
       const fl = F.id, P = POUR[fl], X = pourX(P), xi = CUP[fl] || P.xi, fill = X > xi ? P.left : P.right, next = fls[i + 1];
       return `
       <section class="pour casc" id="casc-${fl}" data-pour="${fl}" style="--well:${P.top};--d:${pourDrift(P).toFixed(3)};--zd:${(1 + pourDrift(P)).toFixed(3)};--Xd:${X.toFixed(4)};--zm:${P.mz};--Xm:${P.mX};--km:${P.mk};--ar:${CUP_AR.toFixed(4)};--xi:${xi};--hz:${(P.hz * 100).toFixed(1)}%;--cut:${P.cut};--join:${P.join};--wall:${fill[0]};--floor:${fill[1]};--next:${next ? POUR[next.id].top : '#fff'}">
-        <div class="pour-film">
-          <video src="${FILM(fl, 'glide').video}" poster="${FILM(fl, 'glide').poster}" muted loop playsinline preload="none" aria-label="${F.name} syrup running along a rail beside its carton"></video>
+        <div class="casc-side">
+          <p class="casc-no">No. ${F.no}</p>
+          <h2 class="display" data-rv>${rvLines(F.name)}</h2>
+          <p class="casc-notes">${F.notes}</p>
+          <div class="casc-buy">${row(byId(fl))}${row(byId(fl + '-bottle'))}
+          </div>
         </div>
-        <div class="pour-still ${X > xi ? 'fade-left' : 'fade-right'} copy-below">
-          <video src="assets/video/${fl}-cup.mp4?v=2" poster="assets/video/${fl}-cup.jpg?v=2" muted loop playsinline preload="none" aria-label="A thread of ${F.name} syrup falling into a glass of iced coffee"></video>
-          <div class="pour-copy casc-copy">
-            <p class="casc-no">No. ${F.no}</p>
-            <h2 class="display" data-rv>${rvLines(F.name)}</h2>
-            <p>${F.notes}</p>
-            <div class="casc-buy">${row(byId(fl))}${row(byId(fl + '-bottle'))}
-            </div>
+        <div class="casc-stage">
+          <div class="pour-film">
+            <video src="${FILM(fl, 'glide').video}" poster="${FILM(fl, 'glide').poster}" muted loop playsinline preload="none" aria-label="${F.name} syrup running along a rail beside its carton"></video>
+          </div>
+          <div class="pour-still ${X > xi ? 'fade-left' : 'fade-right'}">
+            <video src="assets/video/${fl}-cup.mp4?v=3" poster="assets/video/${fl}-cup.jpg?v=3" muted playsinline preload="none" data-once aria-label="A thread of ${F.name} syrup falling into a glass of iced coffee"></video>
           </div>
         </div>
         <div class="casc-melt"></div>
@@ -364,11 +367,11 @@ const bar = (title, links = [], id = '') => `
 
 const pourerRow = (onBottlePage = false) => { const q = byId('pourer'); return `
     ${bar('The Pourer', [['View Item', '#/product/pourer']])}
-    <section class="fm-row">
-      <a class="about-shot" href="#/product/pourer"><img ${pic('assets/p/pourer-bar.webp', '(max-width: 760px) 100vw, 50vw')} alt="${q.gallery[1][1]}" loading="lazy"></a>
-      <div class="fm-copy" style="background:${TINT.pourer}">
+    <section class="pourer-row" style="background:${TINT.pourer}">
+      <a class="pourer-shot" href="#/product/pourer"><img src="assets/p/pourer-row.webp?v=1" srcset="assets/s/pourer-row.webp?v=1 760w, assets/p/pourer-row.webp?v=1 1600w" sizes="(max-width: 760px) 100vw, 42vw" alt="A NUFORM bottle with the speed pourer in, beside the pourer's carton" loading="lazy"></a>
+      <div class="pourer-copy">
         <p class="eyebrow">${onBottlePage ? 'Included with this bottle' : 'Free with every 750 mL bottle'}</p>
-        <h2 class="display drink-name" data-rv>${rvLines('Cap off.', 'Pourer in.')}</h2>
+        <h2 class="display" data-rv>${rvLines('Cap off. Pourer in.')}</h2>
         <p>${q.notes}</p>
         <p class="muted">${onBottlePage ? `One comes with your bottle at no charge. On its own, ${money(q.price)}.` : `It comes with every bottle at no charge. On its own, ${money(q.price)}.`}</p>
         <div class="quiz-actions">
@@ -476,9 +479,9 @@ const placard = p => `<div class="placard"><div><b>No. ${p.no}</b><span>Forthcom
 const card = p => `
   <article class="card">
     <div class="card-shot">
-      <a class="card-media" href="#/product/${p.id}" ${p.anim ? 'data-open-anim' : ''}>
+      <a class="card-media" href="#/product/${p.id}" ${LENS[p.id] ? `data-lens="${p.id}"` : ''}>
         ${p.image ? `<img ${pic(p.image, CARD_SIZES)} alt="NUFORM ${title(p)}" loading="lazy">` : placard(p)}
-        ${!p.anim && p.gallery && p.gallery[1] ? `<img class="alt-shot" ${pic(p.gallery[1][0], CARD_SIZES)} alt="" loading="lazy">` : ''}
+        ${!LENS[p.id] && p.gallery && p.gallery[1] ? `<img class="alt-shot" ${pic(p.gallery[1][0], CARD_SIZES)} alt="" loading="lazy">` : ''}
         <span class="card-tag" aria-hidden="true">${p.name.toLowerCase()}</span>
       </a>
       ${p.available ? `<button class="quick" type="button" data-add="${p.id}" aria-label="Add ${title(p)} to bag"><span>Add to Bag</span></button>` : ''}
@@ -498,15 +501,39 @@ const pageHead = (h, sub) => `
 
 let filter = 'all';
 
+// ---------- Checkout: three short steps. What is typed is kept here (in memory only) so the page can redraw ----------
+const co = { step: 1, done: 0, v: {}, ship: 'standard' };
+const SHIP = [['standard', 'Standard', 'Tracked delivery'], ['express', 'Express', 'The fastest service to your country']];
+const escHTML = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function coNext(n) {
+  const form = $('[data-checkout]');
+  let bad = null;
+  $$('.co-step.on input[data-co-field]', form).forEach(el => {
+    const val = el.value.trim(), err = el.parentElement.querySelector('.field-err');
+    const optional = el.name === 'region';
+    const msg = !val ? (optional ? '' : `Enter your ${el.dataset.coField.toLowerCase()}`)
+      : el.type === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val) ? 'That email address does not look right' : '';
+    err.textContent = msg; err.hidden = !msg;
+    el.parentElement.classList.toggle('bad', !!msg);
+    if (msg && !bad) bad = el;
+  });
+  if (bad) return bad.focus();
+  co.done = Math.max(co.done, n);
+  co.step = n + 1;
+  route(false);
+  const next = $('.co-step.on');
+  if (next) {
+    const r = next.getBoundingClientRect();
+    if (r.top < 90 || r.bottom > innerHeight) window.scrollTo({ top: r.top + scrollY - 110, behavior: REVEAL ? 'smooth' : 'auto' });
+    const first = $('input', next);
+    if (first && matchMedia('(hover: hover)').matches) first.focus({ preventScroll: true });
+  }
+}
+
 // ---------- Views ----------
 const views = {
   home() {
     const c = id => card(byId(id));
-    const panel = (src, alt, href, label) => `
-      <a class="panel" href="${href}">
-        <div class="panel-media" data-rv><img ${pic(src, '(max-width: 760px) 80vw, 50vw')} alt="${alt}" loading="lazy"></div>
-        <span class="panel-label">${label}</span>
-      </a>`;
     const lines = (...t) => t.map((l, i) => `<span class="rvl"><span style="--i:${i}">${l}</span></span>`).join('');
     const claims = ['No Artificial Additives', 'Zero Glycemic Impact', '100% Natural Origin', 'Organic Monk Fruit', '10 mL Precision Dose'];
     const tall = heroTall();
@@ -559,13 +586,7 @@ const views = {
     ${pourerRow()}
 
     ${bar('Pure Formulation', [['Read the formulation', '#/formulation']])}
-    ${specRow()}
-
-    ${bar('Still Life', [['Visual archive', '#/still-life']])}
-    <section class="panels two">
-      ${panel('assets/p/caramel-box-lacquer.webp', 'NUFORM Caramel carton on a dark lacquer stage', '#/still-life', 'No. 04, lacquer')}
-      ${panel('assets/p/coconut-box-snow.webp', 'NUFORM Coconut carton in falling coconut flakes', '#/still-life', 'No. 02, snowfall')}
-    </section>`;
+    ${specRow()}`;
   },
 
   collection(arg) {
@@ -769,7 +790,7 @@ const views = {
       </div>
       <div class="pour-still ${X > xi ? 'fade-left' : 'fade-right'} ${P.mX < .68 ? 'copy-below' : ''}">
         ${CUP[fl]
-          ? `<video src="assets/video/${fl}-cup.mp4?v=2" poster="assets/video/${fl}-cup.jpg?v=2" muted loop playsinline preload="none" aria-label="A thread of ${p.name} syrup falling into a glass of iced coffee"></video>`
+          ? `<video src="assets/video/${fl}-cup.mp4?v=3" poster="assets/video/${fl}-cup.jpg?v=3" muted playsinline preload="none" data-once aria-label="A thread of ${p.name} syrup falling into a glass of iced coffee"></video>`
           : `<img src="assets/p/pour-${fl}.webp" srcset="assets/s/pour-${fl}.webp 760w, assets/p/pour-${fl}.webp 2200w" sizes="(max-width: 760px) 210vw, 100vw"
           alt="A thread of ${p.name} syrup falling into a glass of iced coffee" loading="lazy">`}
         <div class="pour-copy">
@@ -934,7 +955,7 @@ const views = {
     ${FLAVORS.map((f, i) => `
       ${bar(`No. ${f.no} ${f.name}`, [['20 Sachets', `#/product/${f.id}`], ['750 mL Bottle', `#/product/${f.id}-bottle`]], `fm-${f.id}`)}
       <section class="fm-row ${i % 2 ? '' : 'flip'}">
-        <div class="fm-art" style="background:${TINT[f.id]}"><img src="assets/f/${f.id}.webp" alt="A NUFORM No. ${f.no} ${f.name} sachet with its ingredient" loading="lazy"></div>
+        <div class="fm-art" style="background:${TINT[f.id]}"><img src="assets/f/${f.id}.webp?v=2" alt="A NUFORM No. ${f.no} ${f.name} sachet with its ingredient" loading="lazy"></div>
         <div class="fm-copy">
           <span class="serif fm-num">No. ${f.no}</span>
           <h3>${f.name}</h3>
@@ -1080,7 +1101,7 @@ const views = {
     <section class="films">
       ${Object.keys(FILM_NAMES).map(k => `
         <figure>
-          <video src="assets/video/${k}.mp4?v=4" poster="assets/video/${k}.jpg" muted loop playsinline preload="none"></video>
+          <video src="assets/video/${k}.mp4?v=${FILM_V[k] || 4}" poster="assets/video/${k}.jpg" muted loop playsinline preload="none"></video>
           <figcaption class="tile-pad">${FILM_NAMES[k]}</figcaption>
         </figure>`).join('')}
     </section>
@@ -1114,7 +1135,7 @@ const views = {
     return `
     <section class="quiz-result" style="background:${TINT[f.id]}">
       <div class="quiz-art">
-        <img src="assets/f/${f.id}.webp" alt="NUFORM No. ${f.no} ${f.name} sachet with its ingredient">
+        <img src="assets/f/${f.id}.webp?v=2" alt="NUFORM No. ${f.no} ${f.name} sachet with its ingredient">
       </div>
       <div class="quiz-copy">
         <p class="quiz-count">Your flavour</p>
@@ -1158,40 +1179,72 @@ const views = {
         <h1 class="serif">Your bag is empty</h1>
         <a class="btn-outline" href="#/collection">View the Collection</a>
       </section>`;
+    const v = co.v;
     const field = (label, name, type = 'text', auto = '') =>
-      `<label class="field"><span>${label}</span><input type="${type}" name="${name}" autocomplete="${auto}"></label>`;
+      `<label class="field"><span>${label}</span><input type="${type}" name="${name}" autocomplete="${auto}" value="${escHTML(v[name] || '')}" data-co-field="${label}"><em class="field-err" hidden></em></label>`;
+    const ship = k => SHIP.find(x => x[0] === k) || SHIP[0];
+    // each step: its title, the one-line summary shown once it is done, its fields, and its button
+    const STEPS = [
+      ['Contact', escHTML(v.email || ''),
+        `${field('Email', 'email', 'email', 'email')}
+         <p class="form-note">For your order confirmation and delivery updates.</p>`, 'Continue to delivery'],
+      ['Delivery address', escHTML([[v.given, v.family].filter(Boolean).join(' '), v.address, [v.city, v.postal].filter(Boolean).join(' '), v.country].filter(Boolean).join(', ')),
+        `<div class="field-row">${field('First name', 'given', 'text', 'given-name')}${field('Last name', 'family', 'text', 'family-name')}</div>
+         ${field('Address', 'address', 'text', 'address-line1')}
+         <div class="field-row">${field('City', 'city', 'text', 'address-level2')}${field('Postal code', 'postal', 'text', 'postal-code')}</div>
+         <div class="field-row">${field('Province / State', 'region', 'text', 'address-level1')}${field('Country', 'country', 'text', 'country-name')}</div>`, 'Continue to shipping'],
+      ['Shipping method', ship(co.ship)[1],
+        `<div class="co-ships">${SHIP.map(([k, l, d]) => `
+           <label class="co-ship"><input type="radio" name="ship" value="${k}" ${co.ship === k ? 'checked' : ''}><span><b>${l}</b><small>${d}</small></span><em>At payment</em></label>`).join('')}
+         </div>`, 'Continue to payment'],
+    ];
+    const at = Math.min(co.step, 4), pct = n => Math.round((n - 1) / 3 * 100);
+    const from = pct(Math.min(co.shown || at, 4));
+    co.shown = at;
+    const subs = lines.filter(l => l.every);
+    const saved = subs.reduce((a, l) => a + l.qty * (l.p.price - l.price), 0);
+    const total = cart.subtotal(), moved = co.total !== undefined && co.total !== total;
+    co.total = total;
     return `
-    ${pageHead('Checkout', 'Review your bag and enter your delivery details.')}
+    <section class="page-head co-head">
+      <h1 class="serif">Checkout</h1>
+      <ol class="co-progress" style="--from:${from}%;--to:${pct(at)}%" aria-label="Checkout progress">
+        ${['Contact', 'Delivery', 'Shipping', 'Payment'].map((l, i) => `<li class="${i + 1 < at ? 'done' : i + 1 === at ? 'on' : ''}"><b>0${i + 1}</b>${l}</li>`).join('')}
+      </ol>
+    </section>
     <section class="checkout">
-      <form class="checkout-form" data-checkout novalidate>
-        <fieldset>
-          <legend>Contact</legend>
-          ${field('Email', 'email', 'email', 'email')}
-        </fieldset>
-        <fieldset>
-          <legend>Delivery method</legend>
-          <div>
-            <label class="radio"><span><input type="radio" name="delivery" checked>Standard</span><span class="muted">Calculated at next step</span></label>
-            <label class="radio"><span><input type="radio" name="delivery">Express</span><span class="muted">Calculated at next step</span></label>
-          </div>
-        </fieldset>
-        <fieldset>
-          <legend>Shipping address</legend>
-          <div class="field-row">${field('First name', 'given', 'text', 'given-name')}${field('Last name', 'family', 'text', 'family-name')}</div>
-          ${field('Address', 'address', 'text', 'address-line1')}
-          <div class="field-row">${field('City', 'city', 'text', 'address-level2')}${field('Postal code', 'postal', 'text', 'postal-code')}</div>
-          <div class="field-row">${field('Province / State', 'region', 'text', 'address-level1')}${field('Country', 'country', 'text', 'country-name')}</div>
-        </fieldset>
+      <form class="checkout-form co" data-checkout novalidate>
+        ${STEPS.map(([title, sum, body, cta], i) => { const n = i + 1, open = co.step === n, done = co.done >= n && !open; return `
+        <section class="co-step ${open ? 'on' : ''} ${done ? 'done' : ''}">
+          <header>
+            <b>${done ? `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>` : '0' + n}</b>
+            <h2>${title}</h2>
+            ${done ? `<span class="co-sum">${sum}</span><button type="button" class="link" data-co-edit="${n}">Edit</button>` : ''}
+          </header>
+          ${open ? `<div class="co-body">${body}<button class="btn" type="button" data-co-next="${n}">${cta}</button></div>` : ''}
+        </section>`; }).join('')}
+        <section class="co-step ${co.step === 4 ? 'on' : ''}">
+          <header><b>04</b><h2>Payment</h2></header>
+          ${co.step === 4 ? `<div class="co-body">
+            <p class="co-pay">Payment is not connected yet, so no order has been placed and nothing has been charged.</p>
+            <p class="form-note">The details you entered stay on this page. They have not been sent anywhere.</p>
+          </div>` : ''}
+        </section>
       </form>
-      <aside class="summary">
-        <h2>Order summary</h2>
-        <div>${lines.map(l => lineHTML(l, false)).join('')}${giftHTML()}</div>
-        <div class="total-row"><span>Subtotal</span><span>${money(cart.subtotal())}</span></div>
-        <div class="total-row muted"><span>Shipping</span><span>Calculated at next step</span></div>
-        <div class="total-row grand"><span>Total</span><span>${money(cart.subtotal())}</span></div>
-        ${lines.some(l => l.every) ? `<p class="form-note">Subscriptions renew at the price shown on the schedule you chose. Skip or cancel anytime.</p>` : ''}
-        <button class="btn" type="button" data-pay>Proceed to Payment</button>
-        <p class="form-note" data-pay-note hidden>Payment is not connected yet. No order was placed.</p>
+      <aside class="summary co-summary">
+        <h2>Your bag <span>(${cart.count()})</span></h2>
+        <div>${lines.map(l => lineHTML(l, true)).join('')}${giftHTML()}</div>
+        <div class="total-row"><span>Subtotal</span><span>${money(total)}</span></div>
+        ${saved ? `<div class="total-row muted"><span>Subscription saving</span><span>−${money(saved)}</span></div>` : ''}
+        <div class="total-row muted"><span>Shipping</span><span>${ship(co.ship)[1]}, at payment</span></div>
+        <div class="total-row grand ${moved ? 'bump' : ''}"><span>Total</span><span>${money(total)}</span></div>
+        ${subs.length ? `<p class="form-note">Subscriptions renew at the price shown on the schedule you chose. Skip or cancel anytime.</p>` : ''}
+        <ul class="co-notes">
+          <li>Ships worldwide</li>
+          <li>A free pourer with every 750 mL bottle</li>
+          <li>Damaged or wrong orders replaced or refunded</li>
+        </ul>
+        <a class="arrow" href="#/collection">Keep shopping</a>
       </aside>
     </section>`;
   },
@@ -1249,6 +1302,53 @@ const views = {
     </section>`;
   },
 };
+
+// ---------- Box cards: the lens ----------
+// Move the cursor over a box and a round window opens under it onto that flavour's film, playing. The film is laid so
+// its carton sits where the photograph's carton is, so inside the window the same box stands in its own set, syrup
+// running. (The user asked for "a creative thing when you put your cursor over it", Coconut included.)
+// Per flavour: the carton's NUFORM wordmark (centre x, centre y, width, as fractions of the picture) in the film (f)
+// and in the card photograph (c); the film is scaled and placed so the two wordmarks coincide.
+const LENS = {
+  vanilla:   { f: [.4784, .5089, .0756], c: [.5027, .2789, .3253] },
+  coconut:   { f: [.4880, .4372, .0859], c: [.5000, .3053, .3027] },
+  pistachio: { f: [.3812, .4328, .0788], c: [.4997, .3256, .2700] },
+  caramel:   { f: [.4938, .4317, .0875], c: [.5013, .2704, .2973] },
+};
+function initLens() {
+  if (!REVEAL || !matchMedia('(hover: hover)').matches) return;
+  $$('[data-lens]').forEach(el => {
+    const L = LENS[el.dataset.lens];
+    const k = L.c[2] / L.f[2], w = k * 100, h = k * 100 * (9 / 16) / (5 / 4);   // the 16:9 film's size against the 4:5 card
+    const win = document.createElement('span');
+    win.className = 'lens';
+    win.setAttribute('aria-hidden', 'true');
+    el.appendChild(win);
+    let v = null, raf = 0, x = 0, y = 0, r = 0, tx = 0, ty = 0, tr = 0;
+    const draw = () => {
+      x += (tx - x) * .2; y += (ty - y) * .2; r += (tr - r) * .14;
+      win.style.clipPath = `circle(${r.toFixed(1)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px)`;
+      if (tr === 0 && r < .6) { r = 0; win.style.clipPath = 'circle(0px at 0px 0px)'; el.classList.remove('lens-on'); if (v) v.pause(); raf = 0; return; }
+      raf = requestAnimationFrame(draw);
+    };
+    const at = e => { const b = el.getBoundingClientRect(); tx = e.clientX - b.left; ty = e.clientY - b.top; return b; };
+    el.addEventListener('mouseenter', e => {
+      if (!v) {
+        v = document.createElement('video');
+        Object.assign(v, { muted: true, loop: true, playsInline: true, preload: 'auto', src: FILM(el.dataset.lens, 'pour').video });
+        Object.assign(v.style, { width: w.toFixed(2) + '%', height: h.toFixed(2) + '%', left: (L.c[0] * 100 - L.f[0] * w).toFixed(2) + '%', top: (L.c[1] * 100 - L.f[1] * h).toFixed(2) + '%' });
+        win.appendChild(v);
+      }
+      const b = at(e);
+      x = tx; y = ty; tr = b.width * .4;
+      el.classList.add('lens-on');
+      v.play().catch(() => {});
+      if (!raf) raf = requestAnimationFrame(draw);
+    });
+    el.addEventListener('mousemove', at);
+    el.addEventListener('mouseleave', () => { tr = 0; });
+  });
+}
 
 // ---------- Hover animation: the carton opening, frame by frame ----------
 const ANIM = { frames: 32, fps: 7, path: n => `assets/open/${String(n).padStart(2, '0')}.png?v=6` };
@@ -1311,7 +1411,7 @@ function runSearch() {
   $('[data-search-count]').textContent = list.length
     ? `${words.length ? 'Results' : 'All products'} (${list.length})`
     : 'Nothing matches. Try a flavour, "sachets", "bottle" or "pourer".';
-  initAnim(); initReveal();
+  initAnim(); initLens(); initReveal();
 }
 
 // ---------- Scroll reveal ----------
@@ -1353,6 +1453,11 @@ function syncVideos() {
   $$('#app video').forEach(v => {
     if (v.closest('.hero') || v.closest('.shot:not(.on)')) return;
     const r = v.getBoundingClientRect();
+    // a film that plays once (the syrup stirring into the cup) waits until its glass is well into view, then holds its last frame
+    if (v.hasAttribute('data-once')) {
+      if (v.paused && !v.ended && r.bottom > 0 && r.top + r.height * .6 < innerHeight) v.play().catch(() => {});
+      return;
+    }
     const on = r.bottom > 0 && r.top < innerHeight;
     if (on && v.paused) v.play().catch(() => {}); else if (!on && !v.paused) v.pause();
   });
@@ -1459,7 +1564,8 @@ function updatePour() {
     const P = POUR[sec.dataset.pour], v = $('video', film);
     const z = phone ? P.mz : 1 + pourDrift(P), X = phone ? P.mX : pourX(P);
     // the camera glides, so the film is slid the other way: the falling thread stays at one spot on the page
-    const t = v.duration ? v.currentTime / v.duration : 0;
+    let t = v.duration ? v.currentTime / v.duration : 0;
+    if (P.pp) t = 1 - Math.abs(2 * t - 1);          // a film that plays out and back: the camera's drift turns round half way
     v.style.transform = `translateX(${(film.clientWidth * (X - (P.x0 + (P.x1 - P.x0) * t) * z)).toFixed(1)}px)`;
   });
   // the collection's cascade: its tabs show which flavour is on screen
@@ -1687,6 +1793,7 @@ function route(scroll = true) {
   ritualFrame = -1;
   updateTop();
   initAnim();
+  initLens();
   initHero();
   initFlav();
   updateRitual();
@@ -1762,9 +1869,11 @@ document.addEventListener('click', e => {
   }
   if (t.dataset.lineQty) return cart.set(t.dataset.lineQty, (cart.items[t.dataset.lineQty] || 0) + +t.dataset.d);
   if (t.dataset.lineRemove) return cart.set(t.dataset.lineRemove, 0);
-  if (t.matches('[data-pay]')) { $('[data-pay-note]').hidden = false; return; }
+  if (t.dataset.coNext) return coNext(+t.dataset.coNext);
+  if (t.dataset.coEdit) { co.step = +t.dataset.coEdit; return route(false); }
 });
 document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-co-field]')) { e.preventDefault(); return coNext(co.step); }
   if (!lb.hidden) {
     if (e.key === 'Escape') closeLb();
     if (e.key === 'ArrowLeft') showLb(lbAt - 1);
@@ -1780,10 +1889,19 @@ $('[data-newsletter]').addEventListener('submit', e => {
   note.textContent = 'Sign-up is not connected yet. Nothing was sent.';
   note.hidden = false;
 });
-document.addEventListener('input', e => { if (e.target.matches('[data-search-input]')) runSearch(); });
+document.addEventListener('input', e => {
+  if (e.target.matches('[data-search-input]')) runSearch();
+  if (e.target.matches('[data-co-field]')) {
+    co.v[e.target.name] = e.target.value;
+    const f = e.target.parentElement;
+    if (f.classList.contains('bad')) { f.classList.remove('bad'); f.querySelector('.field-err').hidden = true; }
+    f.classList.toggle('filled', !!e.target.value.trim());
+  }
+});
 document.addEventListener('change', e => {
   if (e.target.matches('[data-sort]')) { sort = e.target.value; route(false); }
   if (e.target.matches('[data-plan-weeks]')) plan.every = +e.target.value;
+  if (e.target.matches('[data-checkout] [name="ship"]')) { co.ship = e.target.value; route(false); }
 });
 document.addEventListener('submit', e => {
   if (!e.target.matches('[data-enquiry]')) return;
