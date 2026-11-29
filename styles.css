@@ -1134,3 +1134,13 @@ model-viewer { display: block; width: 100%; height: min(74vh, 720px); background
 /* in the 3D picker a flavour only shows on the cartons and bottles */
 .v3d[data-p="pourer"] [aria-label="Flavour"] { display: none; }
 .pd-stats b[data-count="313"], .pd-stats b[data-count="105"] { letter-spacing: -.06em; }
+
+/* ---------- The free pourer: said on bottle cards, bottle pages and in the bag ---------- */
+.card-price small { margin-left: 8px; font-size: 13px; color: var(--grey); }
+.gift-note { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 12px; margin-top: 22px; padding: 8px 14px 8px 8px; background: rgba(255, 255, 255, .5); transition: background .2s ease; }
+.gift-note:hover { background: #fff; }
+.gift-note img { width: 44px; height: 55px; object-fit: cover; }
+.gift-note b { display: block; font-size: 14px; font-weight: 500; }
+.gift-note small { display: block; font-size: 12.5px; color: rgba(20, 20, 20, .6); }
+.gift-note + .buy-row { margin-top: 12px; }
+.line.gift .line-end { font-weight: 500; }

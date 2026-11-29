@@ -31,7 +31,7 @@ const FORMATS = {
             desc: 'One 10 mL sachet sweetens a single coffee or matcha. Twenty sachets in every box.',
             use: ['Tear at the notch. No scissors.', 'Pour directly into hot or iced coffee or matcha.', 'Stir. One sachet, 10 mL, dissolved.'] },
   bottle: { label: 'Bottles', sub: '750 mL • 75 Doses', size: '750 mL', suffix: ' 750 mL',
-            desc: 'The countertop bottle. 750 mL, seventy-five 10 mL doses.',
+            desc: 'The countertop bottle. 750 mL, seventy-five 10 mL doses. A reusable speed pourer comes free with every bottle.',
             use: ['Measure one 10 mL dose.', 'Add to hot or iced coffee, matcha or tea.', 'Stir.'] },
 };
 const PRODUCTS = Object.keys(FORMATS).flatMap(format => FLAVORS.map(f => {
@@ -208,7 +208,7 @@ const viewer3d = ({ fl, kind, picker = false }) => {
     <div class="v3d-frame" data-v3d-frame><p class="v3d-load" data-v3d-load>Building the model</p></div>
     <div class="v3d-top">
       ${picker
-        ? `<h2 class="display" data-rv>${rvLines('In the', 'round.')}</h2><p>Every carton and bottle, and the pourer, live in 3D. Pick one, then drag to turn it.</p>`
+        ? `<h2 class="display" data-rv>${rvLines('Pick one.', 'Turn it.')}</h2><p>Every carton and bottle, and the pourer. Choose one below, then drag to turn it.</p>`
         : kind === 'pourer' ? `<p class="v3d-name"><b class="serif">The Pourer</b><span>Reusable · stainless steel</span></p>`
         : `<p class="v3d-name"><b class="serif">No. ${F.no}</b><span>${F.name} · ${what(kind)}</span></p>`}
     </div>
@@ -234,18 +234,19 @@ const bar = (title, links = [], id = '') => `
     <nav>${links.map(([l, h]) => `<a class="arrow" href="${h}">${l}</a>`).join('')}</nav>
   </div>`;
 
-const pourerRow = (flip = false) => { const q = byId('pourer'); return `
+const pourerRow = (onBottlePage = false) => { const q = byId('pourer'); return `
     ${bar('The Pourer', [['View Item', '#/product/pourer']])}
-    <section class="fm-row ${flip ? 'flip' : ''}">
+    <section class="fm-row">
       <a class="about-shot" href="#/product/pourer"><img ${pic('assets/p/pourer-bar.webp', '(max-width: 760px) 100vw, 50vw')} alt="${q.gallery[1][1]}" loading="lazy"></a>
       <div class="fm-copy" style="background:${TINT.pourer}">
-        <p class="eyebrow">For the 750 mL bottle</p>
+        <p class="eyebrow">${onBottlePage ? 'Included with this bottle' : 'Free with every 750 mL bottle'}</p>
         <h2 class="display drink-name" data-rv>${rvLines('Cap off.', 'Pourer in.')}</h2>
         <p>${q.notes}</p>
-        <p class="muted">${q.sub} · ${money(q.price)}</p>
+        <p class="muted">${onBottlePage ? `One comes with your bottle at no charge. On its own, ${money(q.price)}.` : `It comes with every bottle at no charge. On its own, ${money(q.price)}.`}</p>
         <div class="quiz-actions">
-          <button class="btn" type="button" data-add="pourer">Add to Bag</button>
-          <a class="btn-outline" href="#/product/pourer">View Item</a>
+          ${onBottlePage
+            ? `<a class="btn-outline" href="#/product/pourer">View the Pourer</a>`
+            : `<a class="btn" href="#/collection/bottle">Shop Bottles</a><a class="btn-outline" href="#/product/pourer">Buy on Its Own</a>`}
         </div>
       </div>
     </section>`; };
@@ -261,7 +262,19 @@ const cart = {
   count() { return Object.values(this.items).reduce((a, b) => a + b, 0); },
   subtotal() { return this.lines().reduce((a, l) => a + l.qty * l.p.price, 0); },
   lines() { return Object.entries(this.items).map(([id, qty]) => ({ p: byId(id), qty })).filter(l => l.p); },
+  // every 750 mL bottle comes with a speed pourer at no charge
+  gifts() { return this.lines().reduce((a, l) => a + (l.p.format === 'bottle' ? l.qty : 0), 0); },
 };
+const giftHTML = () => { const n = cart.gifts(); return n ? `
+  <div class="line gift">
+    <div class="line-media"><img src="assets/s/pourer-pack.webp" alt=""></div>
+    <div>
+      <strong>The Reusable Speed Pourer</strong>
+      <span class="muted">Free with your 750 mL bottle${n > 1 ? 's' : ''}</span>
+      <span class="muted"> × ${n}</span>
+    </div>
+    <div class="line-end"><span>Free</span></div>
+  </div>` : ''; };
 
 const lineHTML = ({ p, qty }, editable = true) => `
   <div class="line">
@@ -283,13 +296,11 @@ const lineHTML = ({ p, qty }, editable = true) => `
 
 // one suggestion under the bag: the other format of something already in it
 function bagSuggestion(lines) {
-  const wantsPourer = lines.some(l => l.p.format === 'bottle') && !cart.items.pourer;
-  const q = wantsPourer ? byId('pourer')
-    : lines.map(l => l.p.format === 'pourer' ? null : sibling(l.p, { format: l.p.format === 'box' ? 'bottle' : 'box' })).find(x => x && !cart.items[x.id]);
+  const q = lines.map(l => l.p.format === 'pourer' ? null : sibling(l.p, { format: l.p.format === 'box' ? 'bottle' : 'box' })).find(x => x && !cart.items[x.id]);
   if (!q) return '';
   return `
   <div class="drawer-more">
-    <h3>${q.format === 'pourer' ? 'For the bottle' : 'Make it a set'}</h3>
+    <h3>Make it a set</h3>
     <div class="line">
       <div class="line-media"><img src="assets/s/${q.image.split('/').pop()}" alt=""></div>
       <div><strong>${title(q)}</strong><span class="muted">${q.sub}</span></div>
@@ -305,7 +316,7 @@ function renderCart() {
   });
   const lines = cart.lines();
   $('[data-cart-lines]').innerHTML = lines.length
-    ? lines.map(l => lineHTML(l)).join('') + bagSuggestion(lines)
+    ? lines.map(l => lineHTML(l)).join('') + giftHTML() + bagSuggestion(lines)
     : '<p>Your bag is empty.</p>';
   $('[data-cart-subtotal]').textContent = money(cart.subtotal());
   $('[data-checkout-link]').toggleAttribute('hidden', !lines.length);
@@ -335,13 +346,12 @@ const card = p => `
         ${!p.anim && p.gallery && p.gallery[1] ? `<img class="alt-shot" ${pic(p.gallery[1][0], CARD_SIZES)} alt="" loading="lazy">` : ''}
         <span class="card-tag" aria-hidden="true">${p.name.toLowerCase()}</span>
       </a>
-      ${p.available ? `<button class="quick" type="button" data-add="${p.id}" aria-label="Add ${title(p)} to bag"><span>Add to Bag</span></button>
-      <button class="look-btn" type="button" data-look="${p.id}" aria-label="See ${title(p)} in 3D">3D</button>` : ''}
+      ${p.available ? `<button class="quick" type="button" data-add="${p.id}" aria-label="Add ${title(p)} to bag"><span>Add to Bag</span></button>` : ''}
     </div>
     <div class="card-body">
       <div class="card-top"><a class="card-name" href="#/product/${p.id}">${title(p)}</a>${heart(p)}</div>
       <span class="card-sub">${p.sub}</span>
-      <span class="card-price">${p.available ? money(p.price) : 'Forthcoming'}</span>
+      <span class="card-price">${p.available ? money(p.price) : 'Forthcoming'}${p.format === 'bottle' ? '<small>+ free pourer</small>' : ''}</span>
     </div>
   </article>`;
 
@@ -380,27 +390,6 @@ const views = {
       <p class="statement-sub" data-rv>A natural liquid sweetener for coffee and matcha, measured into single doses. Four flavours, in sachets and bottles.</p>
     </section>
 
-    ${bar('The Flavours', [['Shop all', '#/collection'], ['Formulation', '#/formulation']])}
-    <section class="flav" data-flav style="background:${TINT[FLAVORS[0].id]}">
-      <div class="flav-left">
-        <ol class="flav-list">
-          ${FLAVORS.map((f, i) => `
-            <li><button type="button" data-flav-pick="${i}" aria-pressed="${!i}"><small>No. ${f.no}</small>${f.name}</button></li>`).join('')}
-        </ol>
-        <div class="flav-info">
-          ${FLAVORS.map((f, i) => `
-            <div class="${i ? '' : 'on'}">
-              <p>${f.notes}</p>
-              <a class="arrow" href="#/product/${f.id}">20 Sachets — ${money(PRICES.box)}</a>
-              <a class="arrow" href="#/product/${f.id}-bottle">750 mL Bottle — ${money(PRICES.bottle)}</a>
-            </div>`).join('')}
-        </div>
-      </div>
-      <div class="flav-stage">
-        ${FLAVORS.map((f, i) => `<img class="${i ? '' : 'on'}" src="assets/f/${f.id}.webp" alt="NUFORM No. ${f.no} ${f.name} sachet with its ingredient" ${i ? 'loading="lazy"' : ''}>`).join('')}
-      </div>
-    </section>
-
     ${bar('The Ritual', [['Drink recipes', '#/rituals'], ['Shop sachets', '#/collection/box']])}
     <section class="ritual" data-ritual>
       <div class="ritual-stick">
@@ -432,13 +421,13 @@ const views = {
     ${bar('The Bottles', [['All bottles', '#/collection/bottle']])}
     <section class="lead">
       <h3>The countertop bottle</h3>
-      <p>750 mL of the same formula. Seventy-five 10 mL doses, for the home coffee bar.</p>
+      <p>750 mL of the same formula. Seventy-five 10 mL doses, for the home coffee bar. A speed pourer comes free with every bottle.</p>
     </section>
     <section class="shelf flush">${c('vanilla-bottle')}${c('coconut-bottle')}${c('pistachio-bottle')}${c('caramel-bottle')}</section>
 
     ${pourerRow()}
 
-    ${bar('In 3D', [['Shop all', '#/collection']])}
+    ${bar('In the Round', [['Shop all', '#/collection']])}
     ${viewer3d({ fl: 'vanilla', kind: 'carton', picker: true })}
 
     ${bar('Pure Formulation', [['Read the formulation', '#/formulation']])}
@@ -471,9 +460,9 @@ const views = {
     return `
     ${banner({
       title: filter === 'all' ? ['The', 'Collection'] : [names[filter]],
-      sub: filter === 'bottle' ? '750 mL of the same formula. Seventy-five 10 mL doses.'
+      sub: filter === 'bottle' ? '750 mL of the same formula. Seventy-five 10 mL doses. A speed pourer comes free with every bottle.'
         : filter === 'box' ? 'One 10 mL sachet sweetens a single coffee or matcha. Twenty in every box.'
-        : 'Natural liquid sweeteners for coffee and matcha. Four flavours, in sachets and bottles, and a pourer for the bottle.',
+        : 'Natural liquid sweeteners for coffee and matcha. Four flavours, in sachets and bottles. Every bottle comes with a free pourer.',
       crumb: `Collection / ${names[filter]} (${list.length + (filter === 'all' ? 1 : 0)})`,
       src: filter === 'bottle' ? 'assets/p/wide-bottles.webp' : 'assets/p/wide-cartons.webp',
       pos: '0% 50%', mpos: filter === 'bottle' ? '60% 50%' : '100% 50%',
@@ -561,7 +550,7 @@ const views = {
           ${['box', 'bottle'].map(f => { const q = sibling(p, { format: f }); return `
             <a class="format" href="#/product/${q.id}" ${q === p ? 'aria-current="true"' : ''}>
               <img src="assets/s/${q.image.split('/').pop()}" alt="">
-              <span><b>${f === 'box' ? '20 Sachets' : '750 mL Bottle'}</b><small>${f === 'box' ? 'One dose per sachet' : 'Seventy-five doses'}</small></span>
+              <span><b>${f === 'box' ? '20 Sachets' : '750 mL Bottle'}</b><small>${f === 'box' ? 'One dose per sachet' : '75 doses · free pourer'}</small></span>
               <em>${money(q.price)}</em>
             </a>`; }).join('')}
         </div>
@@ -571,6 +560,11 @@ const views = {
           ${FLAVORS.map(f => { const q = sibling(p, { no: f.no }); return `
             <a class="swatch" href="#/product/${q.id}" ${q === p ? 'aria-current="true"' : ''} style="--sw:${SWATCH[f.id]}"><i></i><span>${f.name}</span></a>`; }).join('')}
         </div>
+        ${p.format === 'bottle' ? `
+        <a class="gift-note" href="#/product/pourer">
+          <img src="assets/s/pourer-pack.webp" alt="">
+          <span><b>Free with this bottle</b><small>The reusable speed pourer. ${money(PRICES.pourer)} on its own.</small></span>
+        </a>` : ''}
 
         <div class="buy-row">
           <div class="qty" aria-label="Quantity">
@@ -610,7 +604,7 @@ const views = {
           ['How to use', `<ol class="pd-steps">${p.use.map((u, i) => `<li><b>0${i + 1}</b><span>${u}</span></li>`).join('')}</ol>`],
           [p.format === 'box' ? 'In the box' : 'In the bottle', p.format === 'box'
             ? '<p>Twenty single-dose sachets, 10 mL each. 200 mL in all.</p><p>Carton 225 × 125 × 70 mm. Each sachet 115 × 50 mm.</p>'
-            : '<p>One 750 mL glass bottle. Seventy-five 10 mL doses.</p><p>284 mm tall with the cap, 79 mm across.</p>'],
+            : '<p>One 750 mL glass bottle. Seventy-five 10 mL doses.</p><p>One reusable speed pourer, included at no charge.</p><p>284 mm tall with the cap, 79 mm across.</p>'],
           ['Shipping &amp; returns', '<p>Rates and delivery times are calculated at checkout.</p>'],
         ].map(([t, body], i) => `<details name="pd" ${i ? '' : 'open'}><summary>${t}</summary><div class="pd-body">${body}</div></details>`).join('')}
       </div>
@@ -662,7 +656,7 @@ const views = {
         </div>
       </div>
     </section>`)(sibling(p, { format: p.format === 'box' ? 'bottle' : 'box' }))}
-    ${p.format === 'bottle' ? pourerRow() : ''}
+    ${p.format === 'bottle' ? pourerRow(true) : ''}
     <div class="buybar" data-buybar>
       <img src="assets/s/${p.image.split('/').pop()}" alt="">
       <div><strong>${title(p)}</strong><span class="muted">${p.sub}</span></div>
@@ -707,7 +701,7 @@ const views = {
           </div>
           <button class="btn" type="button" data-add="${p.id}" data-use-qty data-main-add data-price="${p.price}">Add to Bag<span data-add-total>&nbsp;— ${money(p.price)}</span></button>
         </div>
-        <p class="stage-ing">Fits the 750 mL bottle in all four flavours. The bottle is sold separately.</p>
+        <p class="stage-ing">One comes free with every 750 mL bottle. Buy it here on its own, for a second bottle or as a spare.</p>
       </div>
     </section>
 
@@ -745,11 +739,11 @@ const views = {
         <p class="eyebrow">In place of the cap</p>
         <h2 class="display drink-name" data-rv>${rvLines('Tip.', 'Pour.', 'Set down.')}</h2>
         <p>The pourer takes the place of the screw cap on any of the four 750 mL bottles. Tip the bottle to pour. The weighted flap closes again when you set it down.</p>
-        <p class="muted">750 mL bottles · ${money(PRICES.bottle)}</p>
+        <p class="muted">Free with every 750 mL bottle · ${money(PRICES.bottle)}</p>
       </div>
     </section>
 
-    ${bar('Pair it with a bottle', [['All bottles', '#/collection/bottle']])}
+    ${bar('Free with every bottle', [['All bottles', '#/collection/bottle']])}
     <section class="shelf flush">${PRODUCTS.filter(q => q.format === 'bottle').map(card).join('')}</section>
     <div class="buybar" data-buybar>
       <img src="assets/s/${p.image.split('/').pop()}" alt="">
@@ -968,15 +962,14 @@ const views = {
     const p = byId(quiz.pace === 'box' ? f.id : f.id + '-bottle');
     return `
     <section class="quiz-result" style="background:${TINT[f.id]}">
-      <div class="quiz-art" data-v3d data-zoom="1.35" data-p="${quiz.pace === 'box' ? 'carton' : 'bottle'}" data-f="${f.id}" style="--set:${SET[f.id]}">
+      <div class="quiz-art">
         <img src="assets/f/${f.id}.webp" alt="NUFORM No. ${f.no} ${f.name} sachet with its ingredient">
-        <div class="v3d-frame" data-v3d-frame></div>
       </div>
       <div class="quiz-copy">
         <p class="quiz-count">Your flavour</p>
         <h1 class="display" data-rv>${rvLines('No. ' + f.no, f.name)}</h1>
         <p>${f.notes}</p>
-        <p class="quiz-pick">${quiz.pace === 'box' ? 'In sachets: twenty single doses in a box.' : 'In the bottle: 750 mL, seventy-five doses.'} ${money(p.price)}</p>
+        <p class="quiz-pick">${quiz.pace === 'box' ? 'In sachets: twenty single doses in a box.' : 'In the bottle: 750 mL, seventy-five doses, with a free pourer.'} ${money(p.price)}</p>
         <div class="quiz-actions">
           <button class="btn" type="button" data-add="${p.id}">Add to Bag</button>
           <a class="btn-outline" href="#/product/${p.id}">View Item</a>
@@ -1041,7 +1034,7 @@ const views = {
       </form>
       <aside class="summary">
         <h2>Order summary</h2>
-        <div>${lines.map(l => lineHTML(l, false)).join('')}</div>
+        <div>${lines.map(l => lineHTML(l, false)).join('')}${giftHTML()}</div>
         <div class="total-row"><span>Subtotal</span><span>${money(cart.subtotal())}</span></div>
         <div class="total-row muted"><span>Shipping</span><span>Calculated at next step</span></div>
         <div class="total-row grand"><span>Total</span><span>${money(cart.subtotal())}</span></div>
@@ -1173,7 +1166,7 @@ const v3dWin = sec => { const f = $('iframe', sec); return f && f.contentWindow 
 function mountV3d(sec) {
   if ($('iframe', sec)) return;
   const f = document.createElement('iframe');
-  f.title = 'NUFORM packaging in 3D. Drag to turn it.';
+  f.title = 'NUFORM packaging model. Drag to turn it.';
   f.src = `3d/?p=${sec.dataset.p}&f=${sec.dataset.f}&bg=${setCol(sec.dataset.p, sec.dataset.f).slice(1)}${REVEAL ? '' : '&spin=0'}${sec.dataset.zoom ? '&zoom=' + sec.dataset.zoom : ''}&v=4`;
   $('[data-v3d-frame]', sec).appendChild(f);
 }
@@ -1184,35 +1177,6 @@ function warm3d() {
   warmed = true;
   ['3d/nuform3d.js?v=2', '3d/art.js?v=2', '3d/fonts.css?v=2'].forEach(h => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = h; document.head.appendChild(l); });
 }
-// 3D quick look: any product, full screen, from its card
-const look = $('[data-look-panel]');
-function openLook(id) {
-  const p = byId(id);
-  if (!p) return;
-  const kind = KIND[p.format], fl = kind === 'pourer' ? 'vanilla' : flavourOf(p);
-  look.style.setProperty('--set', setCol(kind, fl));
-  look.innerHTML = `
-    <div class="look-top">
-      <p><strong>${title(p)}</strong><span class="muted">${p.sub}</span></p>
-      <button type="button" class="arrow" data-look-close>Close</button>
-    </div>
-    ${viewer3d({ fl, kind })}
-    <div class="look-buy">
-      <span class="look-price">${money(p.price)}</span>
-      <a class="btn-outline" href="#/product/${p.id}">View Item</a>
-      <button class="btn" type="button" data-add="${p.id}">Add to Bag</button>
-    </div>`;
-  look.hidden = false;
-  document.body.classList.add('locked');
-  initV3d();
-  $('[data-look-close]', look).focus();
-}
-function closeLook() {
-  if (look.hidden) return;
-  look.hidden = true;
-  look.innerHTML = '';
-  if (welcome.hidden && menu.hidden) document.body.classList.remove('locked');
-}
 function initV3d() {
   $$('[data-v3d]').forEach(sec => {
     if ($('iframe', sec)) return;
@@ -1220,7 +1184,6 @@ function initV3d() {
     if (r.top < innerHeight + 700 && r.bottom > -700) mountV3d(sec);
   });
 }
-document.addEventListener('pointerover', e => { if (e.target.closest && e.target.closest('.look-btn, .is-3d')) warm3d(); });
 addEventListener('message', e => {
   if (e.origin !== location.origin || !e.data || !e.data.nuform3d) return;
   const sec = $$('[data-v3d]').find(x => { const f = $('iframe', x); return f && f.contentWindow === e.source; });
@@ -1232,7 +1195,7 @@ addEventListener('message', e => {
     if (w && (sec.dataset.p !== e.data.product || sec.dataset.f !== e.data.flavour)) { w.pick(sec.dataset.p, sec.dataset.f); w.tint(setCol(sec.dataset.p, sec.dataset.f)); }
   }
   if (e.data.type === 'touched') sec.classList.add('touched');
-  if (e.data.type === 'error') { const l = $('[data-v3d-load]', sec); if (l) l.textContent = '3D is not available on this device'; sec.classList.add('failed'); }
+  if (e.data.type === 'error') { const l = $('[data-v3d-load]', sec); if (l) l.textContent = 'This view is not available on this device'; sec.classList.add('failed'); }
 });
 function v3dClick(t) {
   const sec = t.closest('[data-v3d]'), w = v3dWin(sec);
@@ -1422,8 +1385,6 @@ function renderWelcome() {
     </div>${views.find()}`;
   welcome.scrollTop = 0;
   initReveal();
-  warm3d();
-  initV3d();
 }
 function openWelcome() {
   quiz = {};
@@ -1470,7 +1431,7 @@ function route(scroll = true) {
   $$('[data-nav]').forEach(a => {
     if (a.dataset.nav === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
-  if (scroll) { window.scrollTo(0, 0); drawer.hidden = scrim.hidden = true; closeLb(); closeLook(); }
+  if (scroll) { window.scrollTo(0, 0); drawer.hidden = scrim.hidden = true; closeLb(); }
   ritualFrame = -1;
   updateTop();
   initAnim();
@@ -1497,9 +1458,6 @@ document.addEventListener('click', e => {
   if (t.matches('[data-lb-prev]')) return showLb(lbAt - 1);
   if (t.matches('[data-lb-next]')) return showLb(lbAt + 1);
   if (t.dataset.shot) return showShot(+t.dataset.shot);
-  if (t.dataset.look) return openLook(t.dataset.look);
-  if (t.matches('[data-look-close]')) return closeLook();
-  if (!look.hidden && t.matches('a')) closeLook();
   if (t.closest('.v3d-ui') && t.matches('button')) return v3dClick(t);
   if (t.matches('[data-menu-open]')) return openMenu();
   if (t.matches('[data-menu-close]')) return closeMenu();
@@ -1524,7 +1482,6 @@ document.addEventListener('click', e => {
     const n = t.hasAttribute('data-use-qty') ? +$('[data-qty-value]').textContent : 1;
     cart.add(t.dataset.add, n);
     closeWelcome();
-    closeLook();
     return openCart();
   }
   if (t.dataset.qty) {
@@ -1546,7 +1503,6 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (e.key === 'Escape' && !drawer.hidden) return closeCart();
-  if (e.key === 'Escape' && !look.hidden) return closeLook();
   if (e.key === 'Escape') { closeMenu(); closeWelcome(); }
 });
 $('[data-newsletter]').addEventListener('submit', e => {
