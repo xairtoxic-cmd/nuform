@@ -139,7 +139,7 @@ const banner = ({ title, sub = '', crumb = '', src, video, poster, pos = '50% 50
       ${sub ? `<p class="banner-sub">${sub}</p>` : ''}
     </div>
   </section>`;
-const FILM_V = { 'vanilla-glide': 7, 'coconut-glide': 8, 'pistachio-glide': 7, 'caramel-glide': 8 };   // a film whose file was replaced gets its own number here (the rest are on 4)
+const FILM_V = { 'vanilla-glide': 8, 'coconut-glide': 8, 'pistachio-glide': 8, 'caramel-glide': 8 };   // a film whose file was replaced gets its own number here (the rest are on 4)
 const FILM = (f, kind) => ({ video: `assets/video/${f}-${kind}.mp4?v=${FILM_V[`${f}-${kind}`] || 4}`, poster: `assets/video/${f}-${kind}.jpg${FILM_V[`${f}-${kind}`] ? '?v=' + FILM_V[`${f}-${kind}`] : ''}` });
 const FILM_NAMES = {
   'vanilla-pour': 'No. 01, poured', 'vanilla-glide': 'No. 01, spiral',
@@ -170,9 +170,9 @@ const CARTON_X = { vanilla: .479, coconut: .486, pistachio: .402, caramel: .505 
 // cut: the share of the film's height that is shown. Below it the stream lands on the set's floor in a puddle; the user
 // asked for that to go so the stream "just falls into the cup" (measured per film: glide_ruler.py)
 const POUR = {
-  vanilla:   { x0: 0.8238, x1: 0.8238, xi: 0.6957, hz: 0.6704, mz: 1.7325, mX: .72, mk: 1.67, join: '#F8F4FA', cut: 0.88, top: '#F0DFCB', left: ['#F1DDC5', '#F3E7D7'], right: ['#DDBFA3', '#E6D1BC'] },
+  vanilla:   { x0: 0.8122, x1: 0.8122, arrive: 2.9, xi: 0.6957, hz: 0.6704, mz: 1.6945, mX: .72, mk: 1.67, join: '#F8F4FA', cut: 0.889, top: '#F0DFCB', left: ['#F1DDC5', '#F3E7D7'], right: ['#DDBFA3', '#E6D1BC'] },
   coconut:   { x0: 0.5379, x1: 0.5379, arrive: 3.5, xi: 0.6252, hz: 0.6391, mz: 1.5276, mX: .35, mk: 1.50, join: '#EAEBF5', cut: 0.803, top: '#B3D8EB', left: ['#BBDAEE', '#C5E0F1'], right: ['#90BCD5', '#A5C8DE'] },
-  pistachio: { x0: 0.8996, x1: 0.8996, xi: 0.7527, hz: 0.7191, mz: 1.546, mX: .87, mk: 1.52, join: '#E4E4C4', cut: 0.994, top: '#D6DBB4', left: ['#D8DEBA', '#E0E5C5'], right: ['#B2B98A', '#C0C99D'] },
+  pistachio: { x0: 0.8903, x1: 0.8903, arrive: 4.5, xi: 0.7527, hz: 0.7191, mz: 1.5119, mX: .87, mk: 1.52, join: '#E4E4C4', cut: 1.0, top: '#D6DBB4', left: ['#D8DEBA', '#E0E5C5'], right: ['#B2B98A', '#C0C99D'] },
   caramel:   { x0: 0.8806, x1: 0.8806, arrive: 4.0, xi: 0.7835, hz: 0.7447, mz: 1.4335, mX: .88, mk: 1.43, join: '#EBE7BA', cut: 1.0, top: '#D0774F', left: ['#CA6E49', '#E48356'], right: ['#A4502E', '#B95D38'] },
 };
 // flavours whose "into the cup" photograph also has a looping film, assets/video/<flavour>-cup.mp4
@@ -357,7 +357,7 @@ const cascade = () => {
             <video src="${FILM(fl, 'glide').video}" poster="${FILM(fl, 'glide').poster}" muted ${P.arrive ? 'data-once' : 'loop'} playsinline preload="none" aria-label="${F.name} syrup running along a rail beside its carton"></video>
           </div>
           <div class="pour-still ${X > xi ? 'fade-left' : 'fade-right'}">
-            <video src="assets/video/${fl}-cup.mp4?v=6" poster="assets/video/${fl}-cup.jpg?v=6" muted playsinline preload="none" data-once ${P.arrive ? 'data-after' : ''} aria-label="A thread of ${F.name} syrup falling into a glass of iced coffee"></video>
+            <video src="assets/video/${fl}-cup.mp4?v=7" poster="assets/video/${fl}-cup.jpg?v=7" muted playsinline preload="none" data-once ${P.arrive ? 'data-after' : ''} aria-label="A thread of ${F.name} syrup falling into a glass of iced coffee"></video>
           </div>
         </div>
         <div class="casc-melt"></div>
@@ -796,7 +796,7 @@ const views = {
       </div>
       <div class="pour-still ${X > xi ? 'fade-left' : 'fade-right'} ${P.mX < .68 ? 'copy-below' : ''}">
         ${CUP[fl]
-          ? `<video src="assets/video/${fl}-cup.mp4?v=6" poster="assets/video/${fl}-cup.jpg?v=6" muted playsinline preload="none" data-once ${POUR[fl].arrive ? 'data-after' : ''} aria-label="A thread of ${p.name} syrup falling into a glass of iced coffee"></video>`
+          ? `<video src="assets/video/${fl}-cup.mp4?v=7" poster="assets/video/${fl}-cup.jpg?v=7" muted playsinline preload="none" data-once ${POUR[fl].arrive ? 'data-after' : ''} aria-label="A thread of ${p.name} syrup falling into a glass of iced coffee"></video>`
           : `<img src="assets/p/pour-${fl}.webp" srcset="assets/s/pour-${fl}.webp 760w, assets/p/pour-${fl}.webp 2200w" sizes="(max-width: 760px) 210vw, 100vw"
           alt="A thread of ${p.name} syrup falling into a glass of iced coffee" loading="lazy">`}
         <div class="pour-copy">
