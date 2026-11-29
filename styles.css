@@ -1611,3 +1611,37 @@ h1.serif, h2.serif, .claims.serif { font-family: var(--display); font-weight: 80
   /* two links do not fit beside the title on a phone: the first keeps its words, the rest keep theirs too but lose the circle */
   .bar nav .arrow:not(:last-child)::after { display: none; }
 }
+
+/* =====================================================================
+   Formulation, on the product page's stage: the sachet, then the four ingredients sliding up one by one; beside
+   them the flavour picker and the formula as a list that follows the scroll.
+   ===================================================================== */
+.fm-stage, .fm-stage .stage-media, .pd[data-fm-tint] { transition: background .6s ease; }
+.fm-stage .stage-media { background: var(--tint); }
+.fm-stage .shot > img { inset: 7% 9%; width: 82%; height: 86%; object-fit: contain; }
+.fm-stage .shot > img.swap { animation: artIn .8s var(--ease) both; }
+.fm-stage .stage-name { font-size: clamp(40px, 4.7vw, 90px); }
+.fm-stage .stage-no { font-size: clamp(22px, 2vw, 30px); }
+.fm-stage .swatch { background: none; cursor: pointer; }
+.fm-list { list-style: none; border-top: 1px solid rgba(20, 20, 20, .22); }
+.fm-list button { display: grid; grid-template-columns: 34px 1fr; align-items: baseline; width: 100%; padding: 11px 0; text-align: left;
+  border-bottom: 1px solid rgba(20, 20, 20, .22); color: rgba(20, 20, 20, .5); transition: color .3s ease, padding-left .45s var(--ease), border-color .3s ease; }
+.fm-list b { font-family: var(--serif); font-weight: 500; font-size: 15px; }
+.fm-list span { font-size: 16px; font-weight: 500; }
+.fm-list small { display: block; margin-bottom: 1px; font-size: 11.5px; font-weight: 500; letter-spacing: .09em; text-transform: uppercase; opacity: .8; }
+.fm-list em { font-style: normal; }
+.fm-list li[aria-current] button { padding-left: 12px; color: #141414; border-bottom-color: #141414; }
+@media (hover: hover) { .fm-list button:hover { color: #141414; } }
+.fm-actions { display: flex; gap: 10px; margin-top: 24px; }
+.fm-actions .btn, .fm-actions .btn-outline { flex: 1; width: auto; min-height: 52px; padding: 0 16px; }
+.fm-actions .btn-outline { background: transparent; }
+@media (max-height: 840px) and (min-width: 1001px) {
+  .fm-stage .stage-note { font-size: 15px; }
+  .fm-list button { padding: 8px 0; }
+  .fm-actions { margin-top: 18px; }
+}
+@media (max-width: 1000px) {
+  .fm-stage .stage-name { font-size: clamp(40px, 11.4vw, 84px); }
+  .fm-stage .stage-media { --shot-h: min(96vw, 60vh); }
+}
+@media (max-width: 560px) { .fm-actions { flex-direction: column; } }

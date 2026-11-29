@@ -507,6 +507,57 @@ const pageHead = (h, sub) => `
 
 let filter = 'all';
 
+// ---------- Formulation page: which flavour's formula is on show, and the pieces that change with it ----------
+let fmFlav = 'vanilla';
+const capFirst = t => t[0].toUpperCase() + t.slice(1);
+const fmExtractCard = (F, card) => card([SPECS[2][0], F.name, `assets/p/ing-${F.id}.webp`, FLAVOUR_LINE[F.id]], 2, 'data-fm-extract-card');
+// picking a flavour changes the page in place: its colour, the sachet, the third ingredient and the words that name it
+function setFmFlav(id) {
+  const F = FLAVORS.find(x => x.id === id), root = $('[data-fm]');
+  if (!F || !root) return;
+  fmFlav = id;
+  $$('[data-fm-tint]').forEach(el => el.style.setProperty('--tint', TINT[id]));
+  const art = $('[data-fm-art]');
+  art.src = `assets/f/${id}.webp?v=2`; art.alt = `A NUFORM No. ${F.no} ${F.name} sachet with its ingredient`;
+  art.classList.remove('swap'); void art.offsetWidth; art.classList.add('swap');
+  const old = $('[data-fm-extract-card]');
+  const card = ([role, name, src, text], k, extra = '') => `
+        <figure class="ing" ${extra}>
+          <img ${pic(src, '(max-width: 1000px) 100vw, 56vw')} alt="${name}">
+          <figcaption>
+            <span class="ing-role"><b class="serif">0${k + 1}</b>${role}</span>
+            <h2 class="display">${name}</h2>
+            <p>${text}</p>
+          </figcaption>
+        </figure>`;
+  old.insertAdjacentHTML('afterend', fmExtractCard(F, card)); old.remove();
+  $$('[data-fm-extract]').forEach(el => { el.textContent = capFirst(EXTRACT[id]); });
+  $$('[data-fm-name]').forEach(el => { el.textContent = `No. ${F.no} ${F.name}`; });
+  $$('[data-fm-flav]').forEach(b => b.toggleAttribute('aria-current', b.dataset.fmFlav === id));
+  $$('[data-fm-shop]').forEach(a2 => { a2.href = `#/product/${id}`; });
+  const ings = $('[data-fm-ings]'); if (ings) ings.textContent = ingredientsOf(byId(id));
+}
+// the list of the formula follows the scroll: the ingredient whose card has come up is the one marked
+function updateFm() {
+  const list = $('[data-fm-list]');
+  if (!list) return;
+  const cards = $$('.fm-stage .ing');
+  let at = -1;
+  cards.forEach((c, i) => { if (c.getBoundingClientRect().top < innerHeight * .5) at = i; });
+  if (cards.length && cards[cards.length - 1].getBoundingClientRect().bottom < innerHeight * .3) at = -1;   // past the stage
+  if (+list.dataset.at === at) return;
+  list.dataset.at = at;
+  $$('li', list).forEach((li, i) => li.toggleAttribute('aria-current', i === at));
+}
+// a row of that list brings its card up
+function fmGo(i) {
+  const cards = [$('.fm-stage .stage-media'), ...$$('.fm-stage .ing')], c = cards[i];
+  if (!c) return;
+  if (getComputedStyle(c).position !== 'sticky') return c.scrollIntoView({ behavior: REVEAL ? 'smooth' : 'auto', block: 'start' });
+  const top = $('.fm-stage').getBoundingClientRect().top + scrollY;
+  window.scrollTo({ top: top + i * c.offsetHeight + 2, behavior: REVEAL ? 'smooth' : 'auto' });
+}
+
 // ---------- Checkout: three short steps. What is typed is kept here (in memory only) so the page can redraw ----------
 const co = { step: 1, done: 0, v: {}, ship: 'standard' };
 const SHIP = [['standard', 'Standard', 'Tracked delivery'], ['express', 'Express', 'The fastest service to your country']];
@@ -932,57 +983,105 @@ const views = {
   },
 
   formulation() {
-    const facts = [['0', 'Calories'], ['0 g', 'Sugars'], ['0 g', 'Carbohydrate'], ['10 mL', 'Per dose']];
-    const pack = (p, label) => `
-      <a class="fm-pack" href="#/product/${p.id}">
-        <img src="assets/s/${p.image.split('/').pop()}" alt="" loading="lazy">
-        <span>${label}<br><span class="muted">${money(p.price)}</span></span>
-      </a>`;
+    const fl = fmFlav, F = FLAVORS.find(x => x.id === fl);
+    // the four things in every sachet and bottle, in the order they are listed; the third changes with the flavour
+    const parts = [
+      [SPECS[0][0], SPECS[0][1], 'assets/p/ing-monkfruit.webp', SPECS[0][2], 'Organic monk fruit extract'],
+      [SPECS[1][0], SPECS[1][1], 'assets/p/ing-water.webp', SPECS[1][2], 'Triple-filtered water'],
+      null,
+      [SPECS[3][0], SPECS[3][1], 'assets/p/ing-citric.webp', SPECS[3][2], 'Citric acid'],
+    ];
+    const card = ([role, name, src, text], k, extra = '') => `
+        <figure class="ing" ${extra}>
+          <img ${pic(src, '(max-width: 1000px) 100vw, 56vw')} alt="${name}" loading="lazy">
+          <figcaption>
+            <span class="ing-role"><b class="serif">0${k + 1}</b>${role}</span>
+            <h2 class="display">${name}</h2>
+            <p>${text}</p>
+          </figcaption>
+        </figure>`;
     return `
-    ${banner({ title: ['Pure', 'Formulation'], sub: 'Four ingredients, nothing artificial. The same clean base sits under every flavour.',
-      crumb: 'Formulation', src: 'assets/p/wide-ingredients.webp', pos: '50% 50%', mpos: '68% 50%', side: 'top',
-      alt: 'Monk fruit, vanilla pods, coconut, pistachios and caramel laid out on a travertine ledge' })}
-    <section class="fm-row">
-      <div class="fm-art"><img src="assets/formulation.webp" width="1600" height="1166"
-        alt="A NUFORM sachet standing between two vanilla pods and half a cracked coconut"></div>
-      <div class="fm-copy">
-        <h2 class="serif">Pure Formulation</h2>
-        <p>The foundation of NUFORM is absolute transparency. We have stripped away the artificial fillers, synthetic syrups and high-fructose corn syrup to leave only what matters: pristine, natural flavor. Zero compromise.</p>
-        <nav class="arrow-list" aria-label="Flavours">
-          ${FLAVORS.map(f => `<button type="button" class="arrow" data-jump="fm-${f.id}">No. ${f.no} ${f.name}</button>`).join('')}
-        </nav>
+    <section class="stage fm-stage" data-fm data-fm-tint style="--tint:${TINT[fl]}">
+      <div class="stage-left">
+        <div class="stage-media">
+          <div class="shot on"><img data-fm-art src="assets/f/${fl}.webp?v=2" alt="A NUFORM No. ${F.no} ${F.name} sachet with its ingredient"></div>
+          <p class="stage-hint" aria-hidden="true">Scroll for what is inside</p>
+        </div>
+        ${parts.map((part, k) => part ? card(part, k) : fmExtractCard(F, card)).join('')}
+      </div>
+      <div class="stage-info">
+        <p class="pdp-crumbs"><a href="#/">Home</a> / Formulation</p>
+        <div class="stage-head"><span class="serif stage-no">Pure</span></div>
+        <h1 class="display stage-name">Formulation</h1>
+        <p class="stage-note">Four ingredients, nothing artificial. The same clean base sits under every flavour; only the extract changes.</p>
+
+        <p class="stage-label">Flavour</p>
+        <div class="swatches">
+          ${FLAVORS.map(f => `
+            <button type="button" class="swatch" data-fm-flav="${f.id}" style="--sw:${SWATCH[f.id]}" ${f.id === fl ? 'aria-current="true"' : ''} aria-label="Show the formula of No. ${f.no} ${f.name}"><i></i>${f.name}</button>`).join('')}
+        </div>
+
+        <p class="stage-label">In <span data-fm-name>No. ${F.no} ${F.name}</span></p>
+        <ol class="fm-list" data-fm-list>
+          ${parts.map((part, k) => `
+            <li><button type="button" data-fm-go="${k + 1}">
+              <b>0${k + 1}</b>
+              <span><small>${SPECS[k][0]}</small>${part ? part[4] : `<em data-fm-extract>${capFirst(EXTRACT[fl])}</em>`}</span>
+            </button></li>`).join('')}
+        </ol>
+
+        <div class="fm-actions">
+          <a class="btn" data-fm-shop href="#/product/${fl}">Shop&nbsp;<span data-fm-name>No. ${F.no} ${F.name}</span></a>
+          <a class="btn-outline" href="#/monk-fruit">What is monk fruit?</a>
+        </div>
       </div>
     </section>
 
-    ${bar('Ingredients &amp; Specifications')}
-    ${specRow()}
-    <section class="claims serif"><span>No Artificial Additives</span><span>Zero Glycemic Impact</span><span>100% Natural Origin</span></section>
+    ${bar('Per 10 mL dose', [['Questions', '#/faq']])}
+    <section class="pd" data-fm-tint style="--tint:${TINT[fl]}">
+      <div class="pd-nums">
+        <h2 class="display" data-rv>${rvLines('Four ingredients.', 'Nothing else.')}</h2>
+        <ul class="pd-stats" data-rv>
+          <li><b>0</b><span>Calories</span></li>
+          <li><b>0<small>g</small></b><span>Sugars</span></li>
+          <li><b data-count="4">4</b><span>Ingredients</span></li>
+          <li><b data-count="10">10<small>mL</small></b><span>One dose</span></li>
+        </ul>
+      </div>
+      <div class="pd-acc">
+        ${[
+          ['Ingredients', `<p data-fm-ings>${ingredientsOf(byId(fl))}</p>`],
+          ['Nutrition, per 10 mL', `<table class="facts">
+            <tr><td>Calories</td><td>0</td></tr>
+            <tr><td>Fat</td><td>0 g</td></tr>
+            <tr><td>Carbohydrate</td><td>0 g</td></tr>
+            <tr><td>Sugars</td><td>0 g</td></tr>
+            <tr><td>Protein</td><td>0 g</td></tr>
+            <tr><td>Sodium</td><td>0 mg</td></tr>
+          </table>`],
+          ['What is left out', '<p>No artificial fillers, no synthetic syrups and no high-fructose corn syrup.</p><p>No thickeners, no gums and no artificial stabilizers. No artificial preservatives.</p>'],
+          ['The sweetness', `<p>${SPECS[0][2]}</p>${sweetLine() ? `<p>${sweetLine()}</p>` : ''}<p class="pd-links"><a class="arrow" href="#/monk-fruit">What is monk fruit?</a></p>`],
+        ].map(([t, body], i) => `<details name="fm" ${i ? '' : 'open'}><summary>${t}</summary><div class="pd-body">${body}</div></details>`).join('')}
+      </div>
+    </section>
 
-    ${FLAVORS.map((f, i) => `
-      ${bar(`No. ${f.no} ${f.name}`, [['20 Sachets', `#/product/${f.id}`], ['750 mL Bottle', `#/product/${f.id}-bottle`]], `fm-${f.id}`)}
-      <section class="fm-row ${i % 2 ? '' : 'flip'}">
-        <div class="fm-art" style="background:${TINT[f.id]}"><img src="assets/f/${f.id}.webp?v=2" alt="A NUFORM No. ${f.no} ${f.name} sachet with its ingredient" loading="lazy"></div>
-        <div class="fm-copy">
-          <span class="serif fm-num">No. ${f.no}</span>
-          <h3>${f.name}</h3>
-          <p>${f.notes}</p>
-          <table class="facts">
-            <tr><td>Sweetener</td><td>Organic monk fruit extract</td></tr>
-            <tr><td>Base</td><td>Triple-filtered water</td></tr>
-            <tr><td>Extract</td><td>${EXTRACT[f.id][0].toUpperCase() + EXTRACT[f.id].slice(1)}</td></tr>
-            <tr><td>pH balance</td><td>Citric acid</td></tr>
-            <tr><td>Per 10 mL dose</td><td>0 calories, 0 g sugars</td></tr>
-          </table>
-          <div class="fm-buy">${pack(byId(f.id), '20 Sachets')}${pack(byId(f.id + '-bottle'), '750 mL Bottle')}</div>
-        </div>
-      </section>`).join('')}
+    <div class="marquee" aria-hidden="true"><div class="marquee-track">
+      ${[0, 1].map(() => ['No Artificial Additives', 'Zero Glycemic Impact', '100% Natural Origin', 'Organic Monk Fruit', '10 mL Precision Dose'].map(t => `<span>${t}</span>`).join('')).join('')}
+    </div></div>
 
-    ${bar('Per 10 mL dose, every flavour')}
-    <section class="fm-facts">${facts.map(([n, l]) => `<div class="fm-fact"><b>${n}</b><span>${l}</span></div>`).join('')}</section>
-    <section class="empty">
-      <h2 class="serif" style="font-size:22px">Four flavours, one formula</h2>
-      <a class="btn-outline" href="#/collection">View the Collection</a>
-    </section>`;
+    ${bar('One base, four extracts', [['The collection', '#/collection']])}
+    <section class="about-flavs">
+      ${FLAVORS.map(f => `
+        <a class="about-flav" href="#/product/${f.id}" style="--tint:${TINT[f.id]}">
+          <div class="about-flav-art"><img src="assets/f/${f.id}.webp?v=2" alt="NUFORM No. ${f.no} ${f.name} sachet with its ingredient" loading="lazy"></div>
+          <p><b>No. ${f.no}</b>${f.name}</p>
+          <small>${capFirst(EXTRACT[f.id])}. ${f.notes}</small>
+        </a>`).join('')}
+    </section>
+    <a class="cta-band" href="#/collection">
+      <span class="display">The collection</span>
+      <span class="arrow">Four flavours, one formula</span>
+    </a>`;
   },
 
   about() {
@@ -1716,7 +1815,7 @@ let ticking = false;
 function onScroll() {
   if (ticking) return;
   ticking = true;
-  requestAnimationFrame(() => { ticking = false; if (REVEAL) reveal(); updateTop(); updateRitual(); updateBuybar(); syncVideos(); initV3d(); });
+  requestAnimationFrame(() => { ticking = false; if (REVEAL) reveal(); updateTop(); updateRitual(); updateBuybar(); updateFm(); syncVideos(); initV3d(); });
 }
 addEventListener('scroll', onScroll, { passive: true });
 addEventListener('resize', onScroll);
@@ -1847,6 +1946,7 @@ function route(scroll = true) {
   initFlav();
   updateRitual();
   updateBuybar();
+  updateFm();
   syncVideos();
   initV3d();
   initPour();
@@ -1918,6 +2018,8 @@ document.addEventListener('click', e => {
   }
   if (t.dataset.lineQty) return cart.set(t.dataset.lineQty, (cart.items[t.dataset.lineQty] || 0) + +t.dataset.d);
   if (t.dataset.lineRemove) return cart.set(t.dataset.lineRemove, 0);
+  if (t.dataset.fmFlav) return setFmFlav(t.dataset.fmFlav);
+  if (t.dataset.fmGo) return fmGo(+t.dataset.fmGo);
   if (t.dataset.coNext) return coNext(+t.dataset.coNext);
   if (t.dataset.coEdit) { co.step = +t.dataset.coEdit; return route(false); }
 });
