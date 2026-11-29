@@ -1223,3 +1223,28 @@ h1.serif, h2.serif, .claims.serif { font-family: var(--display); font-weight: 80
 @media (max-width: 760px) {
   .pour-still.copy-below::after { height: calc(100vw / 1.15 * .58); }
 }
+
+/* =====================================================================
+   Polish pass 2, 29 Nov.
+   ===================================================================== */
+/* the numbers on About and Formulation use the same bold numerals as the product pages */
+.fm-fact b { font-family: var(--display); font-weight: 800; letter-spacing: -.045em; font-size: clamp(40px, 5vw, 84px); line-height: .95; }
+.fm-fact span { margin-top: 12px; font-size: 12.5px; font-weight: 500; letter-spacing: .09em; text-transform: uppercase; color: rgba(20, 20, 20, .7); }
+
+/* home film: four thin lines that fill as each film plays (upright screens only; wide screens have the dots) */
+.hero-bars { display: none; }
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  .hero-bars { position: absolute; z-index: 2; left: var(--pad); right: var(--pad); top: 14px; display: flex; gap: 5px; mix-blend-mode: difference; pointer-events: none; }
+  .hero-bars i { position: relative; flex: 1; height: 2px; background: rgba(255, 255, 255, .3); overflow: hidden; }
+  .hero-bars i.past { background: #fff; }
+  .hero-bars i.on::after { content: ''; position: absolute; inset: 0; background: #fff; transform-origin: left; animation: heroBar 5.2s linear both; }
+  .hero .dots { display: none; }
+}
+@keyframes heroBar { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .hero-bars { display: none !important; } }
+
+/* the flavour question on a phone fills the screen: taller answers, no footer peeking in under them */
+@media (max-width: 760px) {
+  .quiz, .welcome .quiz { min-height: calc(100vh - var(--header-h)); min-height: calc(100svh - var(--header-h)); padding-bottom: 26px; }
+  .quiz-opts button { min-height: clamp(128px, 21vh, 200px); }
+}

@@ -239,7 +239,7 @@ const viewer3d = ({ fl, kind, picker = false }) => {
 const bar = (title, links = [], id = '') => `
   <div class="bar" ${id ? `id="${id}"` : ''}>
     <h2>${title}</h2>
-    <nav>${links.map(([l, h]) => `<a class="arrow" href="${h}">${l}</a>`).join('')}</nav>
+    <nav>${links.map(([l, h, jump]) => `<a class="arrow" href="${h}" ${jump ? `data-jump="${jump}"` : ''}>${l}</a>`).join('')}</nav>
   </div>`;
 
 const pourerRow = (onBottlePage = false) => { const q = byId('pourer'); return `
@@ -392,6 +392,7 @@ const views = {
           <div class="hero-cap"><span><b>No. ${FLAVORS[i].no}</b>${FLAVORS[i].name}</span><span class="hero-go">View Item</span></div>
         </a>`).join('')}
       <div class="dots">${HERO.map((h, i) => `<button type="button" data-slide="${i}" aria-pressed="${!i}" aria-label="Show film ${i + 1}"></button>`).join('')}</div>
+      <div class="hero-bars" aria-hidden="true">${HERO.map((h, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>
     </div>
 
     <section class="statement">
@@ -924,7 +925,7 @@ const views = {
     return `
     ${banner({ title: ['Still Life'], sub: 'Visual archive 01. Four flavours, photographed and filmed.', crumb: 'Still Life',
       ...FILM('pistachio', 'glide') })}
-    ${bar('Films', [['Photographs', '#/still-life']])}
+    ${bar('Films', [['Photographs', '#/still-life', 'photographs']])}
     <section class="films">
       ${Object.keys(FILM_NAMES).map(k => `
         <figure>
@@ -932,7 +933,7 @@ const views = {
           <figcaption class="tile-pad">${FILM_NAMES[k]}</figcaption>
         </figure>`).join('')}
     </section>
-    ${bar('Photographs')}
+    ${bar('Photographs', [], 'photographs')}
     <section class="shelf flush">
       ${figs.map(([src, alt, cap, wide]) => `
         <figure class="card ${wide ? 'span-2' : ''}">
@@ -1286,14 +1287,19 @@ function showShot(i) {
 // a sideways swipe on the photo moves to the next or previous one
 let swipe = null, swipedAt = 0;
 document.addEventListener('touchstart', e => {
-  const on = e.target.closest && e.target.closest('[data-shots] .shot');
-  swipe = on && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  const on = e.target.closest && e.target.closest('[data-shots] .shot, [data-hero]');
+  swipe = on && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, hero: on.matches('[data-hero]') } : null;
 }, { passive: true });
 document.addEventListener('touchend', e => {
   if (!swipe) return;
-  const t = e.changedTouches[0], dx = t.clientX - swipe.x, dy = t.clientY - swipe.y;
+  const t = e.changedTouches[0], dx = t.clientX - swipe.x, dy = t.clientY - swipe.y, hero = swipe.hero;
   swipe = null;
   if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+  if (hero) {
+    swipedAt = Date.now();
+    showSlide($$('[data-hero] .slide').findIndex(el => el.classList.contains('on')) + (dx < 0 ? 1 : -1));
+    return armHero();
+  }
   const shots = $$('[data-shots] .shot'), at = shots.findIndex(el => el.classList.contains('on'));
   const next = Math.max(0, Math.min(shots.length - 1, at + (dx < 0 ? 1 : -1)));
   swipedAt = Date.now();
@@ -1390,6 +1396,7 @@ function showSlide(i) {
     if (k === n && REVEAL) { v.currentTime = 0; v.play().catch(() => {}); } else v.pause();
   });
   $$('[data-slide]').forEach((b, k) => b.setAttribute('aria-pressed', k === n));
+  $$('[data-hero] .hero-bars i').forEach((b, k) => { b.classList.remove('on'); b.classList.toggle('past', k < n); void b.offsetWidth; b.classList.toggle('on', k === n); });
   // the oversized wordmark steps aside while a film is playing
   document.body.classList.toggle('hero-clean', !!$('video', slides[n]));
 }
@@ -1479,6 +1486,7 @@ function route(scroll = true) {
 
 // ---------- Events ----------
 document.addEventListener('click', e => {
+  if (Date.now() - swipedAt < 450 && e.target.closest('[data-hero]')) return e.preventDefault();
   const z = e.target.closest('[data-zoom]');
   if (z && !e.target.closest('button, a')) return Date.now() - swipedAt < 450 ? null : openLb(z);
   if (e.target === lb) return closeLb();
