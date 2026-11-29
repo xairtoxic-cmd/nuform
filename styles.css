@@ -1205,3 +1205,21 @@ h1.serif, h2.serif, .claims.serif { font-family: var(--display); font-weight: 80
 
 /* an empty wishlist: its button lines up under the left-aligned page title */
 .page-head + .empty { justify-items: start; text-align: left; padding-bottom: 120px; }
+
+/* ---------- Product page: the film is cut above the puddle, and its last strip dissolves into the cup picture
+   underneath, so the stream reads as one fall from the rail into the cup ---------- */
+.pour { --film-h: calc(56.25vw * (1 + var(--d))); --melt: calc(var(--film-h) * .065); }
+.pour-film { z-index: 1; height: min(84vh, calc(var(--film-h) * var(--cut, 1))); margin-bottom: calc(-1 * var(--melt)); background: none;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - var(--melt)), transparent); mask-image: linear-gradient(#000 calc(100% - var(--melt)), transparent); }
+.pour-film video { bottom: calc(-1 * var(--film-h) * (1 - var(--cut, 1))); }
+.pour-film::after { display: none; }
+@media (max-width: 760px) {
+  .pour-film { height: calc(var(--film-h) * var(--cut, 1)); }
+}
+
+/* the cup picture's wall is a touch lighter than the film's where they meet: shade its top to match, easing off downward */
+.pour-still::after { content: ''; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 58%; background: linear-gradient(var(--join, #fff), #fff); mix-blend-mode: multiply; pointer-events: none; }
+.pour-still .pour-copy { z-index: 2; }
+@media (max-width: 760px) {
+  .pour-still.copy-below::after { height: calc(100vw / 1.15 * .58); }
+}

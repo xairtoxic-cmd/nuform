@@ -151,12 +151,14 @@ const FLAVOUR_LINE = {
 // where the carton sits across each pour film, so the hero can put it dead centre under the wordmark
 const CARTON_X = { vanilla: .479, coconut: .486, pistachio: .402, caramel: .505 };
 // glide films: where the falling thread of syrup is at the first and last frame (the camera drifts),
-// the syrup's colour, and the colour of the set's floor for the section the thread falls into
+// the syrup's colour, and the colour of the set's floor for the section the thread falls into.
+// cut: the share of the film's height that is shown. Below it the stream lands on the set's floor in a puddle; the user
+// asked for that to go so the stream "just falls into the cup" (measured per film: glide_ruler.py)
 const POUR = {
-  vanilla:   { x0: .827, x1: .791, xi: 0.6957, hz: 0.6935, top: '#F0DFCB', left: ['#F1DDC5', '#F3E7D7'], right: ['#DDBFA3', '#E6D1BC'] },
-  coconut:   { x0: .585, x1: .504, xi: 0.6252, hz: 0.6644, top: '#B3D8EB', left: ['#BBDAEE', '#C5E0F1'], right: ['#90BCD5', '#A5C8DE'] },
-  pistachio: { x0: .906, x1: .809, xi: 0.7527, hz: 0.7388, top: '#D6DBB4', left: ['#D8DEBA', '#E0E5C5'], right: ['#B2B98A', '#C0C99D'] },
-  caramel:   { x0: .899, x1: .745, xi: 0.7835, hz: 0.7626, top: '#D0774F', left: ['#CA6E49', '#E48356'], right: ['#A4502E', '#B95D38'] },
+  vanilla:   { x0: .827, x1: .791, xi: 0.6957, hz: 0.6935, join: '#F8F4FA', cut: .855, top: '#F0DFCB', left: ['#F1DDC5', '#F3E7D7'], right: ['#DDBFA3', '#E6D1BC'] },
+  coconut:   { x0: .585, x1: .504, xi: 0.6252, hz: 0.6644, join: '#EAEBF5', cut: .805, top: '#B3D8EB', left: ['#BBDAEE', '#C5E0F1'], right: ['#90BCD5', '#A5C8DE'] },
+  pistachio: { x0: .906, x1: .809, xi: 0.7527, hz: 0.7388, join: '#E4E4C4', cut: .915, top: '#D6DBB4', left: ['#D8DEBA', '#E0E5C5'], right: ['#B2B98A', '#C0C99D'] },
+  caramel:   { x0: .899, x1: .745, xi: 0.7835, hz: 0.7626, join: '#EBE7BA', cut: .855, top: '#D0774F', left: ['#CA6E49', '#E48356'], right: ['#A4502E', '#B95D38'] },
 };
 // flavours whose "into the cup" photograph also has a looping film, assets/video/<flavour>-cup.mp4
 const CUP = { vanilla: 0.6859, coconut: 0.6143, pistachio: 0.7425, caramel: 0.7732 };   // flavour: where the thread is across that film (the film is framed a touch differently from the photograph)
@@ -609,7 +611,7 @@ const views = {
     </section>
 
     ${(P => { const X = pourX(P), xi = CUP[fl] || P.xi, fill = X > xi ? P.left : P.right; return `
-    <section class="pour" data-pour="${fl}" style="--well:${P.top};--d:${pourDrift(P).toFixed(3)};--X:${X.toFixed(4)};--xi:${xi};--hz:${(P.hz * 100).toFixed(1)}%;--wall:${fill[0]};--floor:${fill[1]}">
+    <section class="pour" data-pour="${fl}" style="--well:${P.top};--d:${pourDrift(P).toFixed(3)};--X:${X.toFixed(4)};--xi:${xi};--hz:${(P.hz * 100).toFixed(1)}%;--cut:${P.cut};--join:${P.join};--wall:${fill[0]};--floor:${fill[1]}">
       <div class="pour-film">
         <video src="${FILM(fl, 'glide').video}" poster="${FILM(fl, 'glide').poster}" muted loop playsinline preload="none"></video>
       </div>
