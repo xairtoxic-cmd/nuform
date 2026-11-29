@@ -414,12 +414,6 @@ const views = {
     </section>
     <section class="shelf flush">${c('vanilla')}${c('coconut')}${c('pistachio')}${c('caramel')}</section>
 
-    <section class="panels three">
-      ${panel('assets/p/coconut-box-pour.webp', 'A NUFORM sachet being poured into iced coffee', '#/collection/box', 'Sachets')}
-      ${panel('assets/p/vanilla-bottle-bar.webp', 'NUFORM Vanilla bottle on a home coffee bar', '#/collection/bottle', 'Bottles')}
-      ${panel('assets/p/pistachio-bottle-cove.webp', 'NUFORM Pistachio bottle beside an open pistachio', '#/formulation', 'Formulation')}
-    </section>
-
     ${bar('The Bottles', [['All bottles', '#/collection/bottle']])}
     <section class="lead">
       <h3>The countertop bottle</h3>
@@ -616,7 +610,6 @@ const views = {
     <section class="pour" data-pour="${fl}" style="--well:${P.top};--d:${pourDrift(P).toFixed(3)};--X:${X.toFixed(4)};--xi:${xi};--hz:${(P.hz * 100).toFixed(1)}%;--wall:${fill[0]};--floor:${fill[1]}">
       <div class="pour-film">
         <video src="${FILM(fl, 'glide').video}" poster="${FILM(fl, 'glide').poster}" muted loop playsinline preload="none"></video>
-        <p class="film-cap"><span>${FILM_NAMES[fl + '-glide']}</span><a href="#/still-life">All films</a></p>
       </div>
       <div class="pour-still ${X > xi ? 'fade-left' : 'fade-right'}">
         ${CUP[fl]
