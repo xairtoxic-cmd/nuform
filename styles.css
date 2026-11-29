@@ -1248,3 +1248,63 @@ h1.serif, h2.serif, .claims.serif { font-family: var(--display); font-weight: 80
   .quiz, .welcome .quiz { min-height: calc(100vh - var(--header-h)); min-height: calc(100svh - var(--header-h)); padding-bottom: 26px; }
   .quiz-opts button { min-height: clamp(128px, 21vh, 200px); }
 }
+
+/* ---------- Product page pour, third pass: the stream and the thread are the same width.
+   --z is how wide the film is shown against the screen, --X where its stream sits, --k the cup film's scale.
+   On a phone both pictures come closer in (values per flavour from main.js). ---------- */
+.pour { --z: var(--zd); --X: var(--Xd); --k: 1; --film-h: calc(56.25vw * var(--z)); }
+@media (max-width: 760px) { .pour { --z: var(--zm); --X: var(--Xm); --k: var(--km); } }
+.pour-film video { width: calc(100% * var(--z)); }
+.pour .pour-still { --k: inherit; aspect-ratio: auto; height: calc(100vw / var(--ar) * var(--k)); }
+@media (max-width: 760px) {
+  .pour .pour-still .pour-copy { top: 16px; max-width: 56%; }
+  .pour .pour-still .pour-copy h2 { font-size: 9.6vw; }
+  .pour .pour-still .pour-copy p { margin: 10px 0 8px; font-size: 14px; line-height: 1.45; }
+  .pour .pour-still.copy-below { height: auto; }
+  .pour .pour-still.copy-below::before, .pour .pour-still.copy-below > img, .pour .pour-still.copy-below > video { height: calc(100vw / var(--ar) * var(--k)); }
+  .pour .pour-still.copy-below::after { height: calc(100vw / var(--ar) * var(--k) * .58); }
+  .pour .pour-still.copy-below .pour-copy { top: auto; max-width: none; }
+  .pour .pour-still.copy-below .pour-copy h2 { font-size: 11.5vw; }
+  .pour .pour-still.copy-below .pour-copy p { margin: 14px 0 12px; font-size: 15px; }
+}
+
+/* =====================================================================
+   Subscribe and save, price per cup, questions, monk fruit and the policy pages.
+   ===================================================================== */
+/* product page: how to buy it */
+.plans { display: grid; gap: 8px; }
+.plan { display: grid; grid-template-columns: 18px 1fr auto; align-items: center; gap: 12px; padding: 11px 14px; text-align: left; background: rgba(255, 255, 255, .5); border: 1px solid transparent; transition: background .2s ease, border-color .2s ease; }
+.plan::before { content: ''; width: 16px; height: 16px; border: 1.5px solid #141414; border-radius: 50%; box-shadow: inset 0 0 0 3px transparent; transition: background .2s ease, box-shadow .2s ease; }
+.plan[aria-pressed="true"] { background: #fff; border-color: #141414; }
+.plan[aria-pressed="true"]::before { background: #141414; box-shadow: inset 0 0 0 3px #fff; }
+.plan b { display: block; font-size: 14px; font-weight: 500; }
+.plan small { display: block; margin-top: 1px; font-size: 12.5px; color: rgba(20, 20, 20, .62); }
+.plan em { font-style: normal; font-size: 14px; }
+.plan-every { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 13.5px; }
+.plan-every[hidden] { display: none; }
+.plan-every select { height: 36px; padding: 0 30px 0 10px; background-color: rgba(255, 255, 255, .7); border: 1px solid rgba(20, 20, 20, .25); font: inherit; }
+.stage-info .plans + .buy-row, .stage-info .plan-every + .buy-row { margin-top: 14px; }
+.stage-info .gift-note + .stage-label { margin-top: 18px; }
+.pd-links { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 12px; }
+.line-plan { display: block; margin-top: 2px; font-size: 12.5px; color: #141414; }
+/* questions */
+.faq { display: grid; gap: clamp(40px, 5vw, 76px); padding: clamp(8px, 2vw, 28px) var(--pad) clamp(64px, 8vw, 120px); }
+.faq-group { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: start; gap: 20px clamp(24px, 6vw, 96px); }
+.faq-group h2 { font-size: clamp(26px, 3.2vw, 50px); }
+.faq .pd-body .arrow { display: inline-flex; }
+/* policies */
+.policy { max-width: 1100px; padding: 0 var(--pad) clamp(64px, 8vw, 120px); }
+.policy-note { margin-bottom: 22px; font-size: 12.5px; letter-spacing: .09em; text-transform: uppercase; color: rgba(20, 20, 20, .55); }
+.policy-part { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px clamp(24px, 6vw, 96px); padding: 24px 0; border-top: 1px solid rgba(20, 20, 20, .16); }
+.policy-part h2 { font-size: 17px; font-weight: 500; }
+.policy-part p { max-width: 58ch; font-size: 15.5px; line-height: 1.65; }
+.policy-part p + p { margin-top: 8px; }
+.policy-nav { display: flex; flex-wrap: wrap; gap: 10px 26px; padding-top: 26px; border-top: 1px solid rgba(20, 20, 20, .16); }
+@media (max-width: 760px) {
+  .faq-group, .policy-part { grid-template-columns: 1fr; }
+}
+/* on a phone both pictures are shown closer in, so the film melts into the cup picture over a longer stretch */
+@media (max-width: 760px) { .pour { --melt: calc(var(--film-h) * .14); } }
+/* the join shading sat above the film as well and darkened its last rows a second time, which drew a line across the join:
+   it now stays under the film and shades the cup picture only */
+.pour-still::after { z-index: 0; }

@@ -4,6 +4,10 @@
 // PLACEHOLDER prices. Replace with the real ones.
 const PRICES = { box: 24, bottle: 48, pourer: 14 };
 const CURRENCY = '$';
+// Subscribe & save: this much off, delivered every so many weeks (the user chose 15%).
+const SUB = { off: .15, every: [2, 4, 6, 8], def: 4 };
+// How many teaspoons of sugar one 10 mL dose is as sweet as. Not known yet: while this is null, every "how sweet" line stays hidden.
+const SWEET_TSP = null;
 const FLAVORS = [
   { id: 'vanilla', no: '01', name: 'Vanilla',
     notes: 'Warm, rounded, aromatic bean richness without cloying sweetness.' },
@@ -72,6 +76,11 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const money = n => CURRENCY + n.toFixed(2);
 const byId = id => PRODUCTS.find(p => p.id === id);
+const doses = p => ({ box: 20, bottle: 75 })[p.format] || 0;
+const subPrice = p => Math.round(p.price * (1 - SUB.off) * 100) / 100;
+const perCup = (p, price = p.price) => `${money(price / doses(p))} a cup`;
+const sweetLine = () => SWEET_TSP ? `One 10 mL dose is about as sweet as ${SWEET_TSP === 1 ? 'one teaspoon' : SWEET_TSP + ' teaspoons'} of sugar.` : '';
+let plan = { mode: 'once', every: SUB.def };      // what the product page's Add to Bag will add
 const title = p => p.title;
 // src + srcset: a 760px copy for cards and phones, the full file for large slots
 const pic = (src, sizes) => {
@@ -155,13 +164,15 @@ const CARTON_X = { vanilla: .479, coconut: .486, pistachio: .402, caramel: .505 
 // cut: the share of the film's height that is shown. Below it the stream lands on the set's floor in a puddle; the user
 // asked for that to go so the stream "just falls into the cup" (measured per film: glide_ruler.py)
 const POUR = {
-  vanilla:   { x0: .827, x1: .791, xi: 0.6957, hz: 0.6935, join: '#F8F4FA', cut: .855, top: '#F0DFCB', left: ['#F1DDC5', '#F3E7D7'], right: ['#DDBFA3', '#E6D1BC'] },
-  coconut:   { x0: .585, x1: .504, xi: 0.6252, hz: 0.6644, join: '#EAEBF5', cut: .805, top: '#B3D8EB', left: ['#BBDAEE', '#C5E0F1'], right: ['#90BCD5', '#A5C8DE'] },
-  pistachio: { x0: .906, x1: .809, xi: 0.7527, hz: 0.7388, join: '#E4E4C4', cut: .915, top: '#D6DBB4', left: ['#D8DEBA', '#E0E5C5'], right: ['#B2B98A', '#C0C99D'] },
-  caramel:   { x0: .899, x1: .745, xi: 0.7835, hz: 0.7626, join: '#EBE7BA', cut: .855, top: '#D0774F', left: ['#CA6E49', '#E48356'], right: ['#A4502E', '#B95D38'] },
+  vanilla:   { x0: .827, x1: .791, xi: 0.6957, hz: 0.6704, mz: 1.80, mX: .72, mk: 1.67, join: '#F8F4FA', cut: .855, top: '#F0DFCB', left: ['#F1DDC5', '#F3E7D7'], right: ['#DDBFA3', '#E6D1BC'] },
+  coconut:   { x0: .585, x1: .504, xi: 0.6252, hz: 0.6391, mz: 1.70, mX: .35, mk: 1.50, join: '#EAEBF5', cut: .805, top: '#B3D8EB', left: ['#BBDAEE', '#C5E0F1'], right: ['#90BCD5', '#A5C8DE'] },
+  pistachio: { x0: .906, x1: .809, xi: 0.7527, hz: 0.7191, mz: 1.75, mX: .87, mk: 1.52, join: '#E4E4C4', cut: .915, top: '#D6DBB4', left: ['#D8DEBA', '#E0E5C5'], right: ['#B2B98A', '#C0C99D'] },
+  caramel:   { x0: .899, x1: .745, xi: 0.7835, hz: 0.7447, mz: 1.75, mX: .88, mk: 1.43, join: '#EBE7BA', cut: .855, top: '#D0774F', left: ['#CA6E49', '#E48356'], right: ['#A4502E', '#B95D38'] },
 };
 // flavours whose "into the cup" photograph also has a looping film, assets/video/<flavour>-cup.mp4
 const CUP = { vanilla: 0.6859, coconut: 0.6143, pistachio: 0.7425, caramel: 0.7732 };   // flavour: where the thread is across that film (the film is framed a touch differently from the photograph)
+const CUP_AR = 1600 / 638;      // the cup films' shape
+const pourPhone = () => matchMedia('(max-width: 760px)').matches;
 const pourDrift = P => Math.abs(P.x1 - P.x0) * 1.25 + .03;      // how much wider than the frame the film is shown
 const pourX = P => { const d = pourDrift(P); return ((Math.max(P.x0, P.x1) * (1 + d) - d) + Math.min(P.x0, P.x1) * (1 + d)) / 2; };
 // the colour of the ingredient itself, for the flavour dots on the product page
@@ -236,6 +247,76 @@ const viewer3d = ({ fl, kind, picker = false }) => {
   </section>`;
 };
 
+// ---------- Help pages: questions and the policies ----------
+const pct = Math.round(SUB.off * 100);
+const FAQ = () => [
+  ['The product', [
+    ['What is NUFORM?', '<p>A natural liquid sweetener for coffee and matcha. It has four ingredients: filtered water, organic monk fruit extract, a natural flavour extract and citric acid.</p>'],
+    ['What is monk fruit?', '<p>A small green gourd from southern China. Its sweetness comes from natural compounds in the fruit, not from sugar.</p><p><a class="arrow" href="#/monk-fruit">More about monk fruit</a></p>'],
+    ['How many calories and how much sugar?', '<p>None. A 10 mL dose has 0 calories, 0 g of sugar and 0 g of carbohydrate.</p>'],
+    ...(sweetLine() ? [['How sweet is one dose?', `<p>${sweetLine()}</p>`]] : []),
+    ['Which flavours are there?', '<p>Four: No. 01 Vanilla, No. 02 Coconut, No. 03 Pistachio and No. 04 Caramel.</p><p><a class="arrow" href="#/find">Find your flavour</a></p>'],
+    ['Sachets or the bottle?', `<p>A box holds twenty single-dose sachets, one for each cup, easy to carry: ${perCup(byId('vanilla'))}.</p><p>The 750 mL bottle holds seventy-five doses for the kitchen counter and comes with a free speed pourer: ${perCup(byId('vanilla-bottle'))}.</p>`],
+  ]],
+  ['Using it', [
+    ['How much do I use?', '<p>One 10 mL dose for each cup: one sachet, or one measured dose from the bottle. Use a little less or more to taste.</p>'],
+    ['Does it work in iced drinks?', '<p>Yes. It is a liquid, so it goes straight into hot or iced coffee, matcha or tea. Stir and it is done.</p>'],
+    ['How do I open a sachet?', '<p>Tear at the notch. No scissors needed.</p>'],
+    ['What is the speed pourer?', `<p>A reusable stainless steel spout that takes the place of the bottle's cap. One comes free with every 750 mL bottle, and it is sold on its own for ${money(PRICES.pourer)}.</p><p><a class="arrow" href="#/product/pourer">See the pourer</a></p>`],
+  ]],
+  ['Subscribe &amp; save', [
+    ['How does it work?', `<p>Choose Subscribe on any box of sachets or any bottle and pick how often you want it: every ${SUB.every.slice(0, -1).join(', ')} or ${SUB.every.slice(-1)} weeks. You save ${pct}% on every delivery.</p>`],
+    ['Can I skip or cancel?', '<p>Yes. Skip a delivery, change the flavour or the schedule, or cancel at any time before the next delivery is packed.</p>'],
+  ]],
+  ['Orders', [
+    ['Where do you ship?', '<p>Worldwide. The cost and the delivery time are shown at checkout before you pay.</p><p><a class="arrow" href="#/shipping">Shipping</a></p>'],
+    ['Can I return an order?', '<p>NUFORM is a food product, so we do not take returns. If your order arrives damaged, or is not what you ordered, we replace it or refund it.</p><p><a class="arrow" href="#/returns">Returns</a></p>'],
+    ['Do you supply cafés?', '<p>Yes. The bottle is made for the bar and the sachets for the table.</p><p><a class="arrow" href="#/cafes">For cafés</a></p>'],
+  ]],
+];
+const POLICY = {
+  shipping: ['Shipping', 'Where we deliver and what it costs.', [
+    ['Where we ship', '<p>We ship worldwide.</p>'],
+    ['Cost and delivery time', '<p>The shipping cost and the estimated delivery time are shown at checkout, before you pay, based on your address.</p>'],
+    ['Duties and taxes', '<p>Orders sent to another country may be charged import duties or taxes by that country. These are paid by the person receiving the order.</p>'],
+    ['Where we cannot deliver', '<p>A few countries restrict certain food ingredients. If we cannot ship to your address, checkout will say so before you pay.</p>'],
+    ['Subscriptions', `<p>Subscription orders ship on the schedule you choose: every ${SUB.every.slice(0, -1).join(', ')} or ${SUB.every.slice(-1)} weeks.</p>`],
+  ]],
+  returns: ['Returns', 'What happens if something is wrong with your order.', [
+    ['No returns on food', '<p>NUFORM is a food product, so we do not accept returns.</p>'],
+    ['Damaged or wrong orders', '<p>If your order arrives damaged, or is not what you ordered, tell us your order number and send a photo. We will replace it or refund it.</p>'],
+    ['Subscriptions', '<p>You can skip, change or cancel a subscription at any time before the next delivery is packed.</p>'],
+  ]],
+  privacy: ['Privacy', 'What we keep, and why.', [
+    ['What this site stores today', '<p>Your bag and your wishlist are saved in your own browser, so they are still there when you come back. Nothing is sent to us.</p>'],
+    ['When you order', '<p>At checkout we ask for your name, email address, delivery address and payment. We use them to deliver your order and to contact you about it. Payment details are handled by the payment provider and are not stored by us.</p>'],
+    ['Emails', '<p>If you join the list, we email you about new flavours and releases. Every email has a link to unsubscribe.</p>'],
+    ['Who we share with', '<p>Only the companies that help us fulfil your order, such as the carrier and the payment provider. We do not sell personal data.</p>'],
+    ['Your choices', '<p>You can ask to see, correct or delete the details we hold about you.</p>'],
+  ]],
+  terms: ['Terms', 'The basics of buying from us.', [
+    ['Orders', '<p>An order is confirmed when you receive a confirmation email. Prices and availability can change before that point.</p>'],
+    ['Prices', '<p>Prices are shown before shipping and tax, which are added at checkout.</p>'],
+    ['Subscriptions', `<p>A subscription renews on the schedule you choose, at the price shown less ${pct}%, until you cancel.</p>`],
+    ['The product', '<p>NUFORM is a food product. Check the ingredients list if you have allergies or dietary needs.</p>'],
+    ['This site', '<p>The site and everything on it belong to NUFORM.</p>'],
+  ]],
+  contact: ['Contact', 'How to reach us.', [
+    ['Questions', '<p>Most answers are on the questions page.</p><p><a class="arrow" href="#/faq">Questions</a></p>'],
+    ['Cafés and stockists', '<p>Tell us about your café and we will come back to you.</p><p><a class="arrow" href="#/cafes">Enquire</a></p>'],
+    ['Everything else', '<p>A contact address will be listed here at launch.</p>'],
+  ]],
+};
+const policyPage = k => { const [h, sub, parts] = POLICY[k]; return `
+    ${pageHead(h, sub)}
+    <section class="policy">
+      <p class="policy-note">Draft. To be reviewed before launch.</p>
+      ${parts.map(([t, b]) => `<div class="policy-part"><h2>${t}</h2><div>${b}</div></div>`).join('')}
+      <nav class="policy-nav" aria-label="Help pages">
+        ${[['Questions', 'faq'], ...Object.keys(POLICY).map(x => [POLICY[x][0], x])].filter(([, x]) => x !== k).map(([l, x]) => `<a class="arrow" href="#/${x}">${l}</a>`).join('')}
+      </nav>
+    </section>`; };
+
 const bar = (title, links = [], id = '') => `
   <div class="bar" ${id ? `id="${id}"` : ''}>
     <h2>${title}</h2>
@@ -268,8 +349,14 @@ const cart = {
   add(id, n = 1) { this.items[id] = (this.items[id] || 0) + n; this.save(); },
   set(id, n) { if (n <= 0) delete this.items[id]; else this.items[id] = n; this.save(); },
   count() { return Object.values(this.items).reduce((a, b) => a + b, 0); },
-  subtotal() { return this.lines().reduce((a, l) => a + l.qty * l.p.price, 0); },
-  lines() { return Object.entries(this.items).map(([id, qty]) => ({ p: byId(id), qty })).filter(l => l.p); },
+  subtotal() { return this.lines().reduce((a, l) => a + l.qty * l.price, 0); },
+  // a line's key is the product id, or "id@w4" for a subscription delivered every four weeks
+  lines() {
+    return Object.entries(this.items).map(([key, qty]) => {
+      const [id, w] = key.split('@w'), p = byId(id), every = +w || 0;
+      return { key, p, qty, every, price: p && (every ? subPrice(p) : p.price) };
+    }).filter(l => l.p);
+  },
   // every 750 mL bottle comes with a speed pourer at no charge
   gifts() { return this.lines().reduce((a, l) => a + (l.p.format === 'bottle' ? l.qty : 0), 0); },
 };
@@ -284,21 +371,22 @@ const giftHTML = () => { const n = cart.gifts(); return n ? `
     <div class="line-end"><span>Free</span></div>
   </div>` : ''; };
 
-const lineHTML = ({ p, qty }, editable = true) => `
+const lineHTML = ({ key, p, qty, every, price }, editable = true) => `
   <div class="line">
     <div class="line-media"><img src="assets/s/${p.image.split('/').pop()}" alt=""></div>
     <div>
       <strong>${title(p)}</strong>
       <span class="muted">${p.sub}</span>
+      ${every ? `<span class="line-plan">Subscription · every ${every} weeks · ${Math.round(SUB.off * 100)}% off</span>` : ''}
       ${editable ? `<div class="qty" aria-label="Quantity">
-        <button type="button" data-line-qty="${p.id}" data-d="-1" aria-label="Decrease">−</button>
+        <button type="button" data-line-qty="${key}" data-d="-1" aria-label="Decrease">−</button>
         <span>${qty}</span>
-        <button type="button" data-line-qty="${p.id}" data-d="1" aria-label="Increase">+</button>
+        <button type="button" data-line-qty="${key}" data-d="1" aria-label="Increase">+</button>
       </div>` : `<span class="muted"> × ${qty}</span>`}
     </div>
     <div class="line-end">
-      <span>${money(qty * p.price)}</span>
-      ${editable ? `<button type="button" class="link" data-line-remove="${p.id}">Remove</button>` : ''}
+      <span>${money(qty * price)}</span>
+      ${editable ? `<button type="button" class="link" data-line-remove="${key}">Remove</button>` : ''}
     </div>
   </div>`;
 
@@ -502,6 +590,7 @@ const views = {
         </div>
       </section>`;
     if (p.format === 'pourer') return views.pourer(p);
+    plan = { mode: 'once', every: SUB.def };
     const fl = flavourOf(p), F = FLAVORS.find(x => x.id === fl);
     const film = { ...FILM(fl, 'pour'), alt: `${F.name}, filmed` };
     const photos = p.gallery.map(([src, alt]) => ({ src, alt }));
@@ -567,16 +656,29 @@ const views = {
           <span><b>Free with this bottle</b><small>The reusable speed pourer. ${money(PRICES.pourer)} on its own.</small></span>
         </a>` : ''}
 
+        <p class="stage-label">Purchase</p>
+        <div class="plans">
+          <button type="button" class="plan" data-plan-pick="once" data-price="${p.price}" aria-pressed="true">
+            <span><b>One-time</b><small>${perCup(p)}</small></span><em>${money(p.price)}</em>
+          </button>
+          <button type="button" class="plan" data-plan-pick="sub" data-price="${subPrice(p)}" aria-pressed="false">
+            <span><b>Subscribe &amp; save ${Math.round(SUB.off * 100)}%</b><small>${perCup(p, subPrice(p))} · skip or cancel anytime</small></span><em>${money(subPrice(p))}</em>
+          </button>
+        </div>
+        <label class="plan-every" data-plan-every hidden>Deliver every
+          <select data-plan-weeks aria-label="Delivery schedule">${SUB.every.map(w => `<option value="${w}" ${w === SUB.def ? 'selected' : ''}>${w} weeks</option>`).join('')}</select>
+        </label>
+
         <div class="buy-row">
           <div class="qty" aria-label="Quantity">
             <button type="button" data-qty="-1" aria-label="Decrease">−</button>
             <span data-qty-value>1</span>
             <button type="button" data-qty="1" aria-label="Increase">+</button>
           </div>
-          <button class="btn" type="button" data-add="${p.id}" data-use-qty data-main-add data-price="${p.price}">Add to Bag<span data-add-total>&nbsp;— ${money(p.price)}</span></button>
+          <button class="btn" type="button" data-add="${p.id}" data-use-qty data-plan data-main-add data-price="${p.price}">Add to Bag<span data-add-total>&nbsp;— ${money(p.price)}</span></button>
         </div>
 
-        <p class="stage-ing">${ingredientsOf(p)}</p>
+        <p class="stage-ing">${sweetLine() ? sweetLine() + ' ' : ''}${ingredientsOf(p)}</p>
       </div>
     </section>
 
@@ -602,23 +704,23 @@ const views = {
             <tr><td>Protein</td><td>0 g</td></tr>
             <tr><td>Sodium</td><td>0 mg</td></tr>
           </table>`],
-          ['How to use', `<ol class="pd-steps">${p.use.map((u, i) => `<li><b>0${i + 1}</b><span>${u}</span></li>`).join('')}</ol>`],
+          ['How to use', `<ol class="pd-steps">${p.use.map((u, i) => `<li><b>0${i + 1}</b><span>${u}</span></li>`).join('')}</ol>${sweetLine() ? `<p>${sweetLine()}</p>` : ''}`],
           [p.format === 'box' ? 'In the box' : 'In the bottle', p.format === 'box'
             ? '<p>Twenty single-dose sachets, 10 mL each. 200 mL in all.</p><p>Carton 225 × 125 × 70 mm. Each sachet 115 × 50 mm.</p>'
             : '<p>One 750 mL glass bottle. Seventy-five 10 mL doses.</p><p>One reusable speed pourer, included at no charge.</p><p>284 mm tall with the cap, 79 mm across.</p>'],
-          ['Shipping &amp; returns', '<p>Rates and delivery times are calculated at checkout.</p>'],
+          ['Shipping &amp; returns', '<p>We ship worldwide. Cost and delivery time are shown at checkout.</p><p>As a food product it cannot be returned. If an order arrives damaged or wrong, we replace or refund it.</p><p class="pd-links"><a class="arrow" href="#/shipping">Shipping</a><a class="arrow" href="#/returns">Returns</a><a class="arrow" href="#/faq">All questions</a></p>'],
         ].map(([t, body], i) => `<details name="pd" ${i ? '' : 'open'}><summary>${t}</summary><div class="pd-body">${body}</div></details>`).join('')}
       </div>
     </section>
 
     ${(P => { const X = pourX(P), xi = CUP[fl] || P.xi, fill = X > xi ? P.left : P.right; return `
-    <section class="pour" data-pour="${fl}" style="--well:${P.top};--d:${pourDrift(P).toFixed(3)};--X:${X.toFixed(4)};--xi:${xi};--hz:${(P.hz * 100).toFixed(1)}%;--cut:${P.cut};--join:${P.join};--wall:${fill[0]};--floor:${fill[1]}">
+    <section class="pour" data-pour="${fl}" style="--well:${P.top};--d:${pourDrift(P).toFixed(3)};--zd:${(1 + pourDrift(P)).toFixed(3)};--Xd:${X.toFixed(4)};--zm:${P.mz};--Xm:${P.mX};--km:${P.mk};--ar:${CUP_AR.toFixed(4)};--xi:${xi};--hz:${(P.hz * 100).toFixed(1)}%;--cut:${P.cut};--join:${P.join};--wall:${fill[0]};--floor:${fill[1]}">
       <div class="pour-film">
         <video src="${FILM(fl, 'glide').video}" poster="${FILM(fl, 'glide').poster}" muted loop playsinline preload="none"></video>
       </div>
-      <div class="pour-still ${X > xi ? 'fade-left' : 'fade-right'} ${X < .68 ? 'copy-below' : ''}">
+      <div class="pour-still ${X > xi ? 'fade-left' : 'fade-right'} ${P.mX < .68 ? 'copy-below' : ''}">
         ${CUP[fl]
-          ? `<video src="assets/video/${fl}-cup.mp4?v=1" poster="assets/video/${fl}-cup.jpg?v=1" muted loop playsinline preload="none" aria-label="A thread of ${p.name} syrup falling into a glass of iced coffee"></video>`
+          ? `<video src="assets/video/${fl}-cup.mp4?v=2" poster="assets/video/${fl}-cup.jpg?v=2" muted loop playsinline preload="none" aria-label="A thread of ${p.name} syrup falling into a glass of iced coffee"></video>`
           : `<img src="assets/p/pour-${fl}.webp" srcset="assets/s/pour-${fl}.webp 760w, assets/p/pour-${fl}.webp 2200w" sizes="(max-width: 760px) 210vw, 100vw"
           alt="A thread of ${p.name} syrup falling into a glass of iced coffee" loading="lazy">`}
         <div class="pour-copy">
@@ -662,8 +764,8 @@ const views = {
     <div class="buybar" data-buybar>
       <img src="assets/s/${p.image.split('/').pop()}" alt="">
       <div><strong>${title(p)}</strong><span class="muted">${p.sub}</span></div>
-      <span class="buybar-price">${money(p.price)}</span>
-      <button class="btn" type="button" data-add="${p.id}">Add to Bag</button>
+      <span class="buybar-price" data-plan-price>${money(p.price)}</span>
+      <button class="btn" type="button" data-add="${p.id}" data-plan>Add to Bag</button>
     </div>
     ${bar('More from the Collection', [['Shop all', '#/collection']])}
     <section class="shelf flush">${[...PRODUCTS.filter(q => q.format === p.format && q !== p), sibling(p, { format: p.format === 'box' ? 'bottle' : 'box' })].map(card).join('')}</section>`;
@@ -727,7 +829,7 @@ const views = {
           ['Fit', '<p>Made for the NUFORM 750 mL glass bottle, No. 01 to No. 04.</p><p>With the pourer in, the bottle stands 313 mm tall.</p>'],
           ['How to use', `<ol class="pd-steps">${p.use.map((u, i) => `<li><b>0${i + 1}</b><span>${u}</span></li>`).join('')}</ol>`],
           ['In the box', '<p>One reusable speed pourer.</p><p>Pourer 105 mm tall, 28 mm across the seal. Box 125 × 50 × 30 mm, matte uncoated board.</p>'],
-          ['Shipping &amp; returns', '<p>Rates and delivery times are calculated at checkout.</p>'],
+          ['Shipping &amp; returns', '<p>We ship worldwide. Cost and delivery time are shown at checkout.</p><p>As a food product it cannot be returned. If an order arrives damaged or wrong, we replace or refund it.</p><p class="pd-links"><a class="arrow" href="#/shipping">Shipping</a><a class="arrow" href="#/returns">Returns</a><a class="arrow" href="#/faq">All questions</a></p>'],
         ].map(([t, body], i) => `<details name="pd" ${i ? '' : 'open'}><summary>${t}</summary><div class="pd-body">${body}</div></details>`).join('')}
       </div>
     </section>
@@ -1038,11 +1140,57 @@ const views = {
         <div class="total-row"><span>Subtotal</span><span>${money(cart.subtotal())}</span></div>
         <div class="total-row muted"><span>Shipping</span><span>Calculated at next step</span></div>
         <div class="total-row grand"><span>Total</span><span>${money(cart.subtotal())}</span></div>
+        ${lines.some(l => l.every) ? `<p class="form-note">Subscriptions renew at the price shown on the schedule you chose. Skip or cancel anytime.</p>` : ''}
         <button class="btn" type="button" data-pay>Proceed to Payment</button>
         <p class="form-note" data-pay-note hidden>Payment is not connected yet. No order was placed.</p>
       </aside>
     </section>`;
   },
+
+  faq() {
+    return `
+    ${pageHead('Questions', 'Short answers about the product, using it, subscriptions and orders.')}
+    <section class="faq">
+      ${FAQ().map(([g, items]) => `
+        <div class="faq-group">
+          <h2 class="display">${g}</h2>
+          <div class="pd-acc">${items.map(([q, a]) => `<details><summary>${q}</summary><div class="pd-body">${a}</div></details>`).join('')}</div>
+        </div>`).join('')}
+    </section>
+    ${bar('Something else?', [['Shipping', '#/shipping'], ['Returns', '#/returns'], ['Contact', '#/contact']])}`;
+  },
+
+  'monk-fruit'() {
+    return `
+    ${banner({ title: ['What is', 'monk fruit?'], sub: 'The small green fruit that makes NUFORM sweet.', crumb: 'Formulation / Monk fruit',
+      src: 'assets/p/ing-monkfruit.webp', pos: '50% 30%', mpos: '50% 30%', alt: 'Monk fruit, whole and cut in half' })}
+    <section class="statement">
+      <p class="display" data-rv>${rvLines('Sweet,', 'without', 'the sugar.')}</p>
+      <p class="statement-sub" data-rv>Monk fruit, also called luo han guo, is a small round gourd that grows on vines in the hills of southern China. It has been dried and brewed there for centuries.</p>
+    </section>
+    ${bar('How it works', [['Read the formulation', '#/formulation']])}
+    <section class="specs three">
+      <article class="spec"><b>01</b><h3><small>The fruit</small>A green gourd</h3><p>Small enough to sit in the palm of a hand, with a thin shell and sweet pulp. It is picked ripe and its juice is pressed and filtered into an extract.</p></article>
+      <article class="spec"><b>02</b><h3><small>The sweetness</small>Not sugar</h3><p>The sweet taste comes from natural compounds in the fruit called mogrosides. They are far sweeter than sugar, so very little is needed.</p></article>
+      <article class="spec"><b>03</b><h3><small>In the cup</small>Nothing to count</h3><p>A 10 mL dose of NUFORM has 0 calories and 0 g of sugar. ${sweetLine()}</p></article>
+    </section>
+    ${bar('In NUFORM', [['Shop the collection', '#/collection']])}
+    <section class="fm-row flip">
+      <div class="about-shot" data-zoom="assets/p/wide-ingredients.webp" data-alt="The ingredients"><img ${pic('assets/p/wide-ingredients.webp', '(max-width: 760px) 100vw, 50vw')} alt="Monk fruit with vanilla, coconut, pistachio and caramel" loading="lazy"></div>
+      <div class="fm-copy">
+        <h2 class="serif">Four ingredients</h2>
+        <p>Organic monk fruit extract, filtered water, a natural flavour extract and a touch of citric acid. Nothing else.</p>
+        <a class="arrow" href="#/formulation">Read the formulation</a>
+        <a class="arrow" href="#/faq">Questions</a>
+      </div>
+    </section>`;
+  },
+
+  shipping() { return policyPage('shipping'); },
+  returns() { return policyPage('returns'); },
+  privacy() { return policyPage('privacy'); },
+  terms() { return policyPage('terms'); },
+  contact() { return policyPage('contact'); },
 
   notFound() {
     return `
@@ -1259,10 +1407,11 @@ function updatePour() {
   const film = $('.pour-film', sec);
   const fr = film.getBoundingClientRect();
   if (fr.bottom < -200 || fr.top > innerHeight + 200) return;
-  const P = POUR[sec.dataset.pour], v = $('video', film), d = pourDrift(P), X = pourX(P);
+  const P = POUR[sec.dataset.pour], v = $('video', film), phone = pourPhone();
+  const z = phone ? P.mz : 1 + pourDrift(P), X = phone ? P.mX : pourX(P);
   // the camera glides, so the film is slid the other way: the falling thread stays at one spot on the page
   const t = v.duration ? v.currentTime / v.duration : 0;
-  v.style.transform = `translateX(${(film.clientWidth * (X - (P.x0 + (P.x1 - P.x0) * t) * (1 + d))).toFixed(1)}px)`;
+  v.style.transform = `translateX(${(film.clientWidth * (X - (P.x0 + (P.x1 - P.x0) * t) * z)).toFixed(1)}px)`;
 }
 function initPour() {
   cancelAnimationFrame(pourRaf);
@@ -1457,7 +1606,7 @@ function openLb(el) {
 function closeLb() { if (lb.hidden) return; lb.hidden = true; document.body.style.overflow = ''; }
 
 // ---------- Router ----------
-const TITLES = { home: 'The New Form of Sweet', collection: 'Collection', about: 'About', 'still-life': 'Still Life', checkout: 'Checkout', formulation: 'Pure Formulation', wishlist: 'Wishlist', search: 'Search', rituals: 'Rituals', cafes: 'Cafés', find: 'Find Your Flavour' };
+const TITLES = { faq: 'Questions', 'monk-fruit': 'What Is Monk Fruit', shipping: 'Shipping', returns: 'Returns', privacy: 'Privacy', terms: 'Terms', contact: 'Contact', home: 'The New Form of Sweet', collection: 'Collection', about: 'About', 'still-life': 'Still Life', checkout: 'Checkout', formulation: 'Pure Formulation', wishlist: 'Wishlist', search: 'Search', rituals: 'Rituals', cafes: 'Cafés', find: 'Find Your Flavour' };
 function route(scroll = true) {
   const [name = 'home', arg] = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   const view = views[name] ? name : 'notFound';
@@ -1521,9 +1670,19 @@ document.addEventListener('click', e => {
   if (t.dataset.jump) { const el = document.getElementById(t.dataset.jump); if (el) el.scrollIntoView({ behavior: 'smooth' }); return; }
   if (t.dataset.slide) { showSlide(+t.dataset.slide); return armHero(); }
   if (t.dataset.filter) { filter = t.dataset.filter; return route(false); }
+  if (t.dataset.planPick) {
+    plan.mode = t.dataset.planPick;
+    $$('[data-plan-pick]').forEach(b => b.setAttribute('aria-pressed', b === t));
+    const ev = $('[data-plan-every]'), add = $('[data-main-add]'), tot = $('[data-add-total]'), v = $('[data-qty-value]');
+    if (ev) ev.hidden = plan.mode !== 'sub';
+    if (add) add.dataset.price = t.dataset.price;
+    $$('[data-plan-price]').forEach(el => { el.textContent = money(+t.dataset.price); });
+    if (add && tot) tot.textContent = '\u00a0— ' + money(+t.dataset.price * +v.textContent);
+    return;
+  }
   if (t.dataset.add) {
     const n = t.hasAttribute('data-use-qty') ? +$('[data-qty-value]').textContent : 1;
-    cart.add(t.dataset.add, n);
+    cart.add(t.hasAttribute('data-plan') && plan.mode === 'sub' ? `${t.dataset.add}@w${plan.every}` : t.dataset.add, n);
     closeWelcome();
     return openCart();
   }
@@ -1555,7 +1714,10 @@ $('[data-newsletter]').addEventListener('submit', e => {
   note.hidden = false;
 });
 document.addEventListener('input', e => { if (e.target.matches('[data-search-input]')) runSearch(); });
-document.addEventListener('change', e => { if (e.target.matches('[data-sort]')) { sort = e.target.value; route(false); } });
+document.addEventListener('change', e => {
+  if (e.target.matches('[data-sort]')) { sort = e.target.value; route(false); }
+  if (e.target.matches('[data-plan-weeks]')) plan.every = +e.target.value;
+});
 document.addEventListener('submit', e => {
   if (!e.target.matches('[data-enquiry]')) return;
   e.preventDefault();
