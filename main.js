@@ -324,13 +324,14 @@ const policyPage = k => { const [h, sub, parts] = POLICY[k]; return `
 // The four pour films stacked: each flavour's syrup leaves its film and falls into its drink, with its sachets and its
 // bottle beside the glass, and the floor of one set melts into the wall of the next. (The user: "each flavor is falling
 // from one to another".) Built from the product pages' pour section, so the same measurements place every film.
+const PLUS = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 const cascade = () => {
   const fls = FLAVORS.filter(F => POUR[F.id]);
   const row = p => `
           <div class="casc-row">
             <a href="#/product/${p.id}"><b>${p.format === 'box' ? '20 Sachets' : '750 mL Bottle'}</b><small>${perCup(p)}${p.format === 'bottle' ? ' · free pourer' : ''}</small></a>
             <span>${money(p.price)}</span>
-            <button type="button" data-add="${p.id}" aria-label="Add ${title(p)} to bag">Add</button>
+            <button type="button" class="add-dot" data-add="${p.id}" aria-label="Add ${title(p)} to bag" title="Add to bag">${PLUS}</button>
           </div>`;
   return `
     <nav class="casc-tabs" data-casc-tabs aria-label="Flavours">
@@ -370,7 +371,7 @@ const bar = (title, links = [], id = '') => `
 const pourerRow = (onBottlePage = false) => { const q = byId('pourer'); return `
     ${bar('The Pourer', [['View Item', '#/product/pourer']])}
     <section class="pourer-row" style="background:${TINT.pourer}">
-      <a class="pourer-shot" href="#/product/pourer"><img src="assets/p/pourer-row.webp?v=1" srcset="assets/s/pourer-row.webp?v=1 760w, assets/p/pourer-row.webp?v=1 1600w" sizes="(max-width: 760px) 100vw, 42vw" alt="A NUFORM bottle with the speed pourer in, beside the pourer's carton" loading="lazy"></a>
+      <a class="pourer-shot" href="#/product/pourer"><img src="assets/p/pourer-row.webp?v=2" srcset="assets/s/pourer-row.webp?v=2 760w, assets/p/pourer-row.webp?v=2 1200w" sizes="(max-width: 760px) 70vw, 34vw" alt="A NUFORM bottle with the speed pourer in, beside the pourer's carton" loading="lazy"></a>
       <div class="pourer-copy">
         <p class="eyebrow">${onBottlePage ? 'Included with this bottle' : 'Free with every 750 mL bottle'}</p>
         <h2 class="display" data-rv>${rvLines('Cap off. Pourer in.')}</h2>
@@ -983,30 +984,79 @@ const views = {
 
   about() {
     const nums = [['4', 'Flavours'], ['10 mL', 'Per dose'], ['20', 'Sachets in a box'], ['75', 'Doses in a bottle']];
+    const claims = ['No Artificial Additives', 'Zero Glycemic Impact', '100% Natural Origin', 'Organic Monk Fruit', '10 mL Precision Dose'];
+    const points = [
+      ['The dose', 'Measured for you', 'One 10 mL sachet sweetens a single coffee or matcha. Tear, pour, stir.'],
+      ['The formula', 'Four ingredients', 'Organic monk fruit extract, filtered water, a natural flavour extract and a touch of citric acid. Nothing else.'],
+      ['The object', 'Made to be left out', 'The vessel stays quiet and matte. The ingredient carries the drama. It belongs beside the espresso machine, where it is used.'],
+      ['The range', 'Four flavours', 'Vanilla, Coconut, Pistachio and Caramel. One box each, no variety packs. Clean formulation is the baseline, not the headline.'],
+    ];
+    const shots = [
+      ['assets/niche.webp', 'NUFORM No. 02 Coconut carton standing in an arched plaster niche', 'The carton'],
+      ['assets/plinth.webp', 'NUFORM No. 02 Coconut carton on a travertine plinth beside an opened coconut', 'The ingredient'],
+      ['assets/p/wide-cartons.webp', 'The four NUFORM cartons in a row', 'The four'],
+    ];
+    const box = byId('vanilla'), bottle = byId('vanilla-bottle'), pourer = byId('pourer');
+    const thumb = q => `assets/s/${q.image.split('/').pop()}`;
+    const formats = [
+      [box, '#/collection/box', '20 Sachets', 'Twenty single doses in a box. One 10 mL sachet sweetens a single coffee or matcha.', `${money(box.price)} · ${perCup(box)}`, 'Shop sachets'],
+      [bottle, '#/collection/bottle', '750 mL Bottle', 'The same formula for the home coffee bar. Seventy-five 10 mL doses, with a speed pourer free in every order.', `${money(bottle.price)} · ${perCup(bottle)}`, 'Shop bottles'],
+      [pourer, '#/product/pourer', 'The Speed Pourer', 'A stainless steel spout for the bottle. Free with every 750 mL bottle, and sold on its own.', money(pourer.price), 'View the pourer'],
+    ];
     return `
-    ${banner({ title: ['About'], sub: 'Redefining the daily ritual.', crumb: 'About', src: 'assets/niche.webp', pos: '30% 50%', side: 'right',
-      alt: 'NUFORM No. 02 Coconut carton standing in an arched plaster niche' })}
-    <section class="statement">
-      <h2 class="display" data-rv>${rvLines('Out of the', 'baking aisle.', 'Onto the', 'coffee bar.')}</h2>
-      <p class="statement-sub" data-rv>NUFORM takes the single-use sweetener out of the baking aisle and puts it beside the espresso machine, where it is used.</p>
-    </section>
-    <section class="fm-row">
-      <div class="about-shot" data-zoom="assets/plinth.webp" data-alt="NUFORM No. 02 Coconut carton on a travertine plinth"><img ${pic('assets/plinth.webp', '(max-width: 760px) 100vw, 50vw')} alt="NUFORM No. 02 Coconut carton on a travertine plinth beside an opened coconut"></div>
-      <div class="fm-copy">
-        <h2 class="serif">The object</h2>
-        <p>Every 10 mL sachet is treated as a specimen. Every 20-packet box is a countertop monolith. The vessel stays quiet and matte. The ingredient carries the drama.</p>
-        <a class="arrow" href="#/still-life">See the still life</a>
+    <section class="about-head">
+      <div>
+        <p class="eyebrow">About NUFORM</p>
+        <h1 class="display" data-rv>${rvLines('Out of the', 'baking aisle.', 'Onto the', 'coffee bar.')}</h1>
+      </div>
+      <div class="about-intro">
+        <p class="statement-sub" data-rv>NUFORM is a natural liquid sweetener for coffee and matcha, measured into single doses. It takes the sweetener out of the baking aisle and puts it beside the espresso machine, where it is used.</p>
+        <nav class="about-links">
+          <a class="arrow" href="#/collection">Shop the collection</a>
+          <a class="arrow" href="#/formulation">Read the formulation</a>
+          <a class="arrow" href="#/monk-fruit">What is monk fruit?</a>
+        </nav>
       </div>
     </section>
+    <section class="about-strip">
+      ${shots.map(([src, alt, cap]) => `
+        <figure data-zoom="${src}" data-alt="${alt}">
+          <div><img ${pic(src, '(max-width: 760px) 70vw, 33vw')} alt="${alt}"></div>
+          <figcaption>${cap}</figcaption>
+        </figure>`).join('')}
+    </section>
+
+    ${bar('What we stand for', [['Questions', '#/faq']])}
+    <section class="specs">
+      ${points.map(([k, t, d], i) => `<article class="spec"><b>0${i + 1}</b><h3><small>${k}</small>${t}</h3><p>${d}</p></article>`).join('')}
+    </section>
+
+    <div class="marquee" aria-hidden="true"><div class="marquee-track">
+      ${[0, 1].map(() => claims.map(t => `<span>${t}</span>`).join('')).join('')}
+    </div></div>
+
+    ${bar('The flavours', [['Find your flavour', '#/find']])}
+    <section class="about-flavs">
+      ${FLAVORS.map(f => `
+        <a class="about-flav" href="#/product/${f.id}" style="--tint:${TINT[f.id]}">
+          <div class="about-flav-art"><img src="assets/f/${f.id}.webp?v=2" alt="NUFORM No. ${f.no} ${f.name} sachet with its ingredient" loading="lazy"></div>
+          <p><b>No. ${f.no}</b>${f.name}</p>
+          <small>${f.notes}</small>
+        </a>`).join('')}
+    </section>
+
     ${bar('In numbers')}
     <section class="fm-facts">${nums.map(([n, l]) => `<div class="fm-fact"><b>${n}</b><span>${l}</span></div>`).join('')}</section>
-    <section class="fm-row flip">
-      <div class="about-shot" data-zoom="assets/p/vanilla-bottle-bar.webp" data-alt="NUFORM Vanilla bottle on a home coffee bar"><img ${pic('assets/p/vanilla-bottle-bar.webp', '(max-width: 760px) 100vw, 50vw')} alt="NUFORM Vanilla bottle on a home coffee bar" loading="lazy"></div>
-      <div class="fm-copy">
-        <h2 class="serif">The formula</h2>
-        <p>Four flavours. One box each. No variety packs. Clean, natural formulation is the baseline, not the headline.</p>
-        <a class="arrow" href="#/formulation">Read the formulation</a>
-      </div>
+
+    ${bar('How it comes', [['The collection', '#/collection']])}
+    <section class="about-formats">
+      ${formats.map(([q, href, t, d, price, go]) => `
+        <a class="about-format" href="${href}">
+          <img src="${thumb(q)}" alt="" loading="lazy">
+          <span class="about-format-name"><b>${t}</b><small>${price}</small></span>
+          <span class="about-format-note">${d}</span>
+          <span class="arrow">${go}</span>
+        </a>`).join('')}
     </section>
     <a class="cta-band" href="#/collection">
       <span class="display">The collection</span>
@@ -1310,8 +1360,10 @@ const views = {
 // carton's front taken away, its sachets and its ingredient showing (assets/p/<flavour>-box-inside.webp, laid exactly
 // over the card photograph by inside_to_site.py). The first version showed the flavour's film in the window; the user
 // liked the idea, not the result, and asked to "see the inside of the product like the ingredient".
-const LENS = { vanilla: 1, coconut: 1, pistachio: 1, caramel: 1 };
-const lensSrc = id => `src="assets/p/${id}-box-inside.webp?v=1" srcset="assets/s/${id}-box-inside.webp?v=1 760w, assets/p/${id}-box-inside.webp?v=1 1500w" sizes="${CARD_SIZES}"`;
+// Bottles too: the same photograph with the paper label gone, the ingredient held in the syrup (inside_bottles_to_site.py).
+const LENS = { vanilla: 1, coconut: 1, pistachio: 1, caramel: 1, 'vanilla-bottle': 1, 'coconut-bottle': 1, 'pistachio-bottle': 1, 'caramel-bottle': 1 };
+const lensFile = id => (id.endsWith('-bottle') ? id : id + '-box') + '-inside.webp?v=1';
+const lensSrc = id => `src="assets/p/${lensFile(id)}" srcset="assets/s/${lensFile(id)} 760w, assets/p/${lensFile(id)} 1500w" sizes="${CARD_SIZES}"`;
 function initLens() {
   if (!REVEAL || !matchMedia('(hover: hover)').matches) return;
   $$('[data-lens]').forEach(el => {
