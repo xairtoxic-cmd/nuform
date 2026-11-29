@@ -1488,3 +1488,5 @@ h1.serif, h2.serif, .claims.serif { font-family: var(--display); font-weight: 80
   .co-step > header { grid-template-columns: 38px auto 1fr auto; }
 }
 @media (prefers-reduced-motion: reduce) { .co-body, .co-progress::after, .co-step.done > header b, .total-row.bump span:last-child { animation: none; } }
+/* the lens now looks inside the box: the same photograph with the carton's front taken away */
+.lens img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

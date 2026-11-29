@@ -139,8 +139,8 @@ const banner = ({ title, sub = '', crumb = '', src, video, poster, pos = '50% 50
       ${sub ? `<p class="banner-sub">${sub}</p>` : ''}
     </div>
   </section>`;
-const FILM_V = { 'coconut-glide': 5 };   // a film whose file was replaced gets its own number here (the rest are on 4)
-const FILM = (f, kind) => ({ video: `assets/video/${f}-${kind}.mp4?v=${FILM_V[`${f}-${kind}`] || 4}`, poster: `assets/video/${f}-${kind}.jpg` });
+const FILM_V = { 'vanilla-glide': 6, 'coconut-glide': 6, 'pistachio-glide': 6, 'caramel-glide': 6 };   // a film whose file was replaced gets its own number here (the rest are on 4)
+const FILM = (f, kind) => ({ video: `assets/video/${f}-${kind}.mp4?v=${FILM_V[`${f}-${kind}`] || 4}`, poster: `assets/video/${f}-${kind}.jpg${FILM_V[`${f}-${kind}`] ? '?v=' + FILM_V[`${f}-${kind}`] : ''}` });
 const FILM_NAMES = {
   'vanilla-pour': 'No. 01, poured', 'vanilla-glide': 'No. 01, spiral',
   'coconut-pour': 'No. 02, poured', 'coconut-glide': 'No. 02, gutters',
@@ -162,16 +162,18 @@ const FLAVOUR_LINE = {
 const CARTON_X = { vanilla: .479, coconut: .486, pistachio: .402, caramel: .505 };
 // glide films: where the falling thread of syrup is at the first and last frame (the camera drifts),
 // the syrup's colour, and the colour of the set's floor for the section the thread falls into.
+// The films are now steadied (steady_glide.py): the camera's glide is taken out in the file, so the thread stays at one
+// place (x0 = x1) and the page no longer has to chase it. mz is how far in the film is shown on a phone.
 // cut: the share of the film's height that is shown. Below it the stream lands on the set's floor in a puddle; the user
 // asked for that to go so the stream "just falls into the cup" (measured per film: glide_ruler.py)
 const POUR = {
-  vanilla:   { x0: .827, x1: .791, xi: 0.6957, hz: 0.6704, mz: 1.80, mX: .72, mk: 1.67, join: '#F8F4FA', cut: .855, top: '#F0DFCB', left: ['#F1DDC5', '#F3E7D7'], right: ['#DDBFA3', '#E6D1BC'] },
-  coconut:   { x0: .5839, x1: .5565, pp: 1, xi: 0.6252, hz: 0.6391, mz: 1.70, mX: .35, mk: 1.50, join: '#EAEBF5', cut: .805, top: '#B3D8EB', left: ['#BBDAEE', '#C5E0F1'], right: ['#90BCD5', '#A5C8DE'] },
-  pistachio: { x0: .906, x1: .809, xi: 0.7527, hz: 0.7191, mz: 1.75, mX: .87, mk: 1.52, join: '#E4E4C4', cut: .915, top: '#D6DBB4', left: ['#D8DEBA', '#E0E5C5'], right: ['#B2B98A', '#C0C99D'] },
-  caramel:   { x0: .899, x1: .745, xi: 0.7835, hz: 0.7447, mz: 1.75, mX: .88, mk: 1.43, join: '#EBE7BA', cut: .855, top: '#D0774F', left: ['#CA6E49', '#E48356'], right: ['#A4502E', '#B95D38'] },
+  vanilla:   { x0: 0.8227, x1: 0.8227, xi: 0.6957, hz: 0.6704, mz: 1.742, mX: .72, mk: 1.67, join: '#F8F4FA', cut: 0.88, top: '#F0DFCB', left: ['#F1DDC5', '#F3E7D7'], right: ['#DDBFA3', '#E6D1BC'] },
+  coconut:   { x0: 0.5537, x1: 0.5537, xi: 0.6252, hz: 0.6391, mz: 1.58, mX: .35, mk: 1.50, join: '#EAEBF5', cut: 0.794, top: '#B3D8EB', left: ['#BBDAEE', '#C5E0F1'], right: ['#90BCD5', '#A5C8DE'] },
+  pistachio: { x0: 0.8977, x1: 0.8977, xi: 0.7527, hz: 0.7191, mz: 1.58, mX: .87, mk: 1.52, join: '#E4E4C4', cut: 0.973, top: '#D6DBB4', left: ['#D8DEBA', '#E0E5C5'], right: ['#B2B98A', '#C0C99D'] },
+  caramel:   { x0: 0.8878, x1: 0.8878, xi: 0.7835, hz: 0.7447, mz: 1.485, mX: .88, mk: 1.43, join: '#EBE7BA', cut: 1.0, top: '#D0774F', left: ['#CA6E49', '#E48356'], right: ['#A4502E', '#B95D38'] },
 };
 // flavours whose "into the cup" photograph also has a looping film, assets/video/<flavour>-cup.mp4
-const CUP = { vanilla: 0.6859, coconut: 0.6143, pistachio: 0.7425, caramel: 0.7732 };   // flavour: where the thread is across that film (the film is framed a touch differently from the photograph)
+const CUP = { vanilla: 0.6816, coconut: 0.6137, pistachio: 0.7411, caramel: 0.7741 };   // flavour: where the thread is across that film (the film is framed a touch differently from the photograph)
 const CUP_AR = 1600 / 638;      // the cup films' shape
 const pourPhone = () => matchMedia('(max-width: 760px)').matches;
 const pourDrift = P => Math.abs(P.x1 - P.x0) * 1.25 + .03;      // how much wider than the frame the film is shown
@@ -1101,7 +1103,7 @@ const views = {
     <section class="films">
       ${Object.keys(FILM_NAMES).map(k => `
         <figure>
-          <video src="assets/video/${k}.mp4?v=${FILM_V[k] || 4}" poster="assets/video/${k}.jpg" muted loop playsinline preload="none"></video>
+          <video src="assets/video/${k}.mp4?v=${FILM_V[k] || 4}" poster="assets/video/${k}.jpg${FILM_V[k] ? '?v=' + FILM_V[k] : ''}" muted loop playsinline preload="none"></video>
           <figcaption class="tile-pad">${FILM_NAMES[k]}</figcaption>
         </figure>`).join('')}
     </section>
@@ -1304,45 +1306,31 @@ const views = {
 };
 
 // ---------- Box cards: the lens ----------
-// Move the cursor over a box and a round window opens under it onto that flavour's film, playing. The film is laid so
-// its carton sits where the photograph's carton is, so inside the window the same box stands in its own set, syrup
-// running. (The user asked for "a creative thing when you put your cursor over it", Coconut included.)
-// Per flavour: the carton's NUFORM wordmark (centre x, centre y, width, as fractions of the picture) in the film (f)
-// and in the card photograph (c); the film is scaled and placed so the two wordmarks coincide.
-const LENS = {
-  vanilla:   { f: [.4784, .5089, .0756], c: [.5027, .2789, .3253] },
-  coconut:   { f: [.4880, .4372, .0859], c: [.5000, .3053, .3027] },
-  pistachio: { f: [.3812, .4328, .0788], c: [.4997, .3256, .2700] },
-  caramel:   { f: [.4938, .4317, .0875], c: [.5013, .2704, .2973] },
-};
+// Move the cursor over a box and a round window opens under it that looks inside: the same photograph with the
+// carton's front taken away, its sachets and its ingredient showing (assets/p/<flavour>-box-inside.webp, laid exactly
+// over the card photograph by inside_to_site.py). The first version showed the flavour's film in the window; the user
+// liked the idea, not the result, and asked to "see the inside of the product like the ingredient".
+const LENS = { vanilla: 1, coconut: 1, pistachio: 1, caramel: 1 };
+const lensSrc = id => `src="assets/p/${id}-box-inside.webp?v=1" srcset="assets/s/${id}-box-inside.webp?v=1 760w, assets/p/${id}-box-inside.webp?v=1 1500w" sizes="${CARD_SIZES}"`;
 function initLens() {
   if (!REVEAL || !matchMedia('(hover: hover)').matches) return;
   $$('[data-lens]').forEach(el => {
-    const L = LENS[el.dataset.lens];
-    const k = L.c[2] / L.f[2], w = k * 100, h = k * 100 * (9 / 16) / (5 / 4);   // the 16:9 film's size against the 4:5 card
     const win = document.createElement('span');
     win.className = 'lens';
     win.setAttribute('aria-hidden', 'true');
     el.appendChild(win);
-    let v = null, raf = 0, x = 0, y = 0, r = 0, tx = 0, ty = 0, tr = 0;
+    let made = false, raf = 0, x = 0, y = 0, r = 0, tx = 0, ty = 0, tr = 0;
     const draw = () => {
       x += (tx - x) * .2; y += (ty - y) * .2; r += (tr - r) * .14;
       win.style.clipPath = `circle(${r.toFixed(1)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px)`;
-      if (tr === 0 && r < .6) { r = 0; win.style.clipPath = 'circle(0px at 0px 0px)'; el.classList.remove('lens-on'); if (v) v.pause(); raf = 0; return; }
+      if (tr === 0 && r < .6) { r = 0; win.style.clipPath = 'circle(0px at 0px 0px)'; raf = 0; return; }
       raf = requestAnimationFrame(draw);
     };
     const at = e => { const b = el.getBoundingClientRect(); tx = e.clientX - b.left; ty = e.clientY - b.top; return b; };
     el.addEventListener('mouseenter', e => {
-      if (!v) {
-        v = document.createElement('video');
-        Object.assign(v, { muted: true, loop: true, playsInline: true, preload: 'auto', src: FILM(el.dataset.lens, 'pour').video });
-        Object.assign(v.style, { width: w.toFixed(2) + '%', height: h.toFixed(2) + '%', left: (L.c[0] * 100 - L.f[0] * w).toFixed(2) + '%', top: (L.c[1] * 100 - L.f[1] * h).toFixed(2) + '%' });
-        win.appendChild(v);
-      }
+      if (!made) { win.innerHTML = `<img ${lensSrc(el.dataset.lens)} alt="">`; made = true; }
       const b = at(e);
-      x = tx; y = ty; tr = b.width * .4;
-      el.classList.add('lens-on');
-      v.play().catch(() => {});
+      x = tx; y = ty; tr = b.width * .3;
       if (!raf) raf = requestAnimationFrame(draw);
     });
     el.addEventListener('mousemove', at);
