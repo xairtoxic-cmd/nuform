@@ -1094,7 +1094,7 @@ const views = {
     </section>`;
   },
 
-  find() {
+  find(arg, skip = '') {   // skip: the pop-up's own way out, set beside the link under the answers
     const step = !quiz.cup ? 'cup' : !quiz.pace ? 'pace' : null;
     if (step) {
       const [l1, l2, opts] = QUIZ[step];
@@ -1106,7 +1106,7 @@ const views = {
           ${opts.map(([label, v], i) => `
             <button type="button" data-quiz="${step}:${v}" ${step === 'cup' ? `style="--tint:${TINT[v]}"` : ''}><small>0${i + 1}</small>${label}</button>`).join('')}
         </div>
-        ${step === 'cup' ? '<a class="link" href="#/search">Search instead</a>' : '<button type="button" class="link" data-quiz-reset>Start again</button>'}
+        <div class="quiz-foot">${step === 'cup' ? '<a class="link" href="#/search">Search instead</a>' : '<button type="button" class="link" data-quiz-reset>Start again</button>'}${skip}</div>
       </section>`;
     }
     const f = FLAVORS.find(x => x.id === quiz.cup);
@@ -1125,7 +1125,7 @@ const views = {
           <button class="btn" type="button" data-add="${p.id}">Add to Bag</button>
           <a class="btn-outline" href="#/product/${p.id}">View Item</a>
         </div>
-        <button type="button" class="link" data-quiz-reset>Start again</button>
+        <div class="quiz-foot"><button type="button" class="link" data-quiz-reset>Start again</button>${skip}</div>
       </div>
     </section>`;
   },
@@ -1622,15 +1622,20 @@ function initHero() {
   armHero();
 }
 
-// ---------- The opening question: the flavour finder greets you before the site does ----------
+// ---------- The opening question: the flavour finder, as a pop-up over the site ----------
 const welcome = $('[data-welcome]');
 function renderWelcome() {
+  const skip = `<button type="button" class="link" data-welcome-close>${quiz.cup && quiz.pace ? 'Continue to the site' : 'Not now'}</button>`;
   welcome.innerHTML = `
-    <div class="welcome-top">
-      <a class="wordmark" href="#/" data-welcome-close>NUFORM</a>
-      <button type="button" class="arrow" data-welcome-close>${quiz.cup && quiz.pace ? 'Continue to the site' : 'Skip to the site'}</button>
-    </div>${views.find()}`;
-  welcome.scrollTop = 0;
+    <div class="welcome-card" tabindex="-1">
+      <button type="button" class="welcome-x" data-welcome-close aria-label="Close">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M5 5l14 14M19 5L5 19"/></svg>
+      </button>
+      ${views.find(undefined, skip)}
+    </div>`;
+  const card = $('.welcome-card', welcome);
+  card.scrollTop = 0;
+  card.focus({ preventScroll: true });
   initReveal();
 }
 function openWelcome() {
@@ -1700,6 +1705,7 @@ document.addEventListener('click', e => {
   const z = e.target.closest('[data-zoom]');
   if (z && !e.target.closest('button, a')) return Date.now() - swipedAt < 450 ? null : openLb(z);
   if (e.target === lb) return closeLb();
+  if (e.target === welcome) return closeWelcome();   // a tap outside the pop-up
   const t = e.target.closest('button, a, .scrim');
   if (!t) return;
   if (t.matches('.wordmark') && ['', '#', '#/'].includes(location.hash)) {
@@ -1796,4 +1802,5 @@ try { if (sessionStorage.getItem('nuform-notice') === 'off') $('[data-notice]').
 renderCart();
 route();
 renderWish();
-try { if (!sessionStorage.getItem('nuform-asked')) openWelcome(); } catch {}
+// the question arrives a moment after the page, so the site is seen behind it
+try { if (!sessionStorage.getItem('nuform-asked')) setTimeout(() => { try { if (!sessionStorage.getItem('nuform-asked')) openWelcome(); } catch {} }, 700); } catch {}

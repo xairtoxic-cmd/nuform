@@ -1337,3 +1337,41 @@ h1.serif, h2.serif, .claims.serif { font-family: var(--display); font-weight: 80
   .casc-melt { height: 110px; }
 }
 .casc { scroll-margin-top: calc(var(--header-h) + var(--bar-h) + 10px); }
+
+/* ---------- The opening question is a pop-up over the site, not a full screen ---------- */
+.welcome { display: grid; place-items: center; padding: 20px; background: rgba(20, 20, 20, .44); overscroll-behavior: contain; }
+.welcome-card { position: relative; width: min(700px, 100%); max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); overflow-y: auto;
+  background: #fff; box-shadow: 0 30px 80px rgba(0, 0, 0, .3); outline: 0; animation: popIn .55s var(--ease) both; }
+@keyframes popIn { from { opacity: 0; transform: translateY(22px) scale(.985); } }
+.welcome-x { position: absolute; top: 8px; right: 8px; z-index: 2; display: flex; padding: 12px; }
+.welcome .quiz, .welcome .quiz-result { min-height: 0; }
+.welcome .quiz { gap: 18px; padding: 30px 32px 26px; }
+.welcome .quiz-count { padding-right: 44px; }
+.welcome .quiz h1 { font-size: clamp(38px, 5.2vw, 58px); }
+.welcome .quiz-opts { gap: 10px; margin-top: 8px; }
+.welcome .quiz-opts button { min-height: 132px; padding: 14px; font-size: 18px; }
+.welcome .quiz-opts small { font-size: 15px; }
+@media (hover: hover) { .welcome .quiz-opts button:hover { transform: translateY(-4px); } }
+.quiz-foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.quiz-copy .quiz-foot { width: 100%; max-width: 460px; }
+.welcome .quiz-foot { margin-top: 4px; }
+.welcome .quiz-result { grid-template-columns: 1fr 1.2fr; }
+.welcome .quiz-art { min-height: 0; height: auto; }
+.welcome .quiz-copy { gap: 14px; padding: 48px 30px 28px; }
+.welcome .quiz-copy h1 { font-size: clamp(36px, 4.6vw, 54px); }
+.welcome .quiz-copy p { font-size: 15px; }
+@media (max-width: 760px) {
+  .welcome { padding: 14px; }
+  .welcome-card { max-height: calc(100vh - 28px); max-height: calc(100dvh - 28px); }
+  .welcome .quiz { gap: 14px; padding: 22px 18px 18px; }
+  .welcome .quiz h1 { font-size: 10vw; }
+  .welcome .quiz-opts { gap: 8px; margin-top: 4px; }
+  .welcome .quiz-opts button { min-height: 96px; padding: 12px; font-size: 16px; }
+  .welcome .quiz-opts small { font-size: 14px; }
+  .welcome .quiz-result { grid-template-columns: 1fr; }
+  .welcome .quiz-art { height: 48vw; }
+  .welcome .quiz-art img { inset: 5%; width: 90%; height: 90%; }
+  .welcome .quiz-copy { gap: 12px; padding: 18px 18px 20px; }
+  .welcome .quiz-copy h1 { font-size: 10.5vw; }
+}
+@media (prefers-reduced-motion: reduce) { .welcome-card { animation: none; } }
