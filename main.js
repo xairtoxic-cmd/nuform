@@ -49,7 +49,7 @@ const PRODUCTS = Object.keys(FORMATS).flatMap(format => FLAVORS.map(f => {
 const POURER_SHOTS = [
   ['pack', 'The NUFORM reusable speed pourer beside its box'],
   ['bar', 'The speed pourer fitted to a NUFORM Vanilla bottle on a coffee bar'],
-  ['pour', 'NUFORM Vanilla poured through the speed pourer into iced coffee'],
+  ['neck', 'The speed pourer seated in the neck of a NUFORM Vanilla bottle'],
   ['still', 'The stainless steel speed pourer on travertine'],
   ['dims', 'The speed pourer and its box with their sizes'],
 ];
@@ -740,7 +740,7 @@ const views = {
 
     ${bar('On the bottle', [['Shop bottles', '#/collection/bottle']])}
     <section class="fm-row">
-      <div class="about-shot" data-zoom="${shots[2].src}" data-alt="${shots[2].alt}"><img ${pic(shots[2].src, '(max-width: 760px) 100vw, 50vw')} alt="${shots[2].alt}" loading="lazy"></div>
+      <div class="about-shot" data-zoom="${shots[1].src}" data-alt="${shots[1].alt}"><img ${pic(shots[1].src, '(max-width: 760px) 100vw, 50vw')} alt="${shots[1].alt}" loading="lazy"></div>
       <div class="fm-copy" style="background:${TINT.pourer}">
         <p class="eyebrow">In place of the cap</p>
         <h2 class="display drink-name" data-rv>${rvLines('Tip.', 'Pour.', 'Set down.')}</h2>
