@@ -428,9 +428,6 @@ const views = {
 
     ${pourerRow()}
 
-    ${bar('In the Round', [['Shop all', '#/collection']])}
-    ${viewer3d({ fl: 'vanilla', kind: 'carton', picker: true })}
-
     ${bar('Pure Formulation', [['Read the formulation', '#/formulation']])}
     ${specRow()}
 
@@ -616,7 +613,7 @@ const views = {
       <div class="pour-film">
         <video src="${FILM(fl, 'glide').video}" poster="${FILM(fl, 'glide').poster}" muted loop playsinline preload="none"></video>
       </div>
-      <div class="pour-still ${X > xi ? 'fade-left' : 'fade-right'}">
+      <div class="pour-still ${X > xi ? 'fade-left' : 'fade-right'} ${X < .68 ? 'copy-below' : ''}">
         ${CUP[fl]
           ? `<video src="assets/video/${fl}-cup.mp4?v=1" poster="assets/video/${fl}-cup.jpg?v=1" muted loop playsinline preload="none" aria-label="A thread of ${p.name} syrup falling into a glass of iced coffee"></video>`
           : `<img src="assets/p/pour-${fl}.webp" srcset="assets/s/pour-${fl}.webp 760w, assets/p/pour-${fl}.webp 2200w" sizes="(max-width: 760px) 210vw, 100vw"
@@ -665,10 +662,8 @@ const views = {
       <span class="buybar-price">${money(p.price)}</span>
       <button class="btn" type="button" data-add="${p.id}">Add to Bag</button>
     </div>
-    <section class="related">
-      <h2 class="serif">More from the Collection</h2>
-      <div class="shelf flush">${[...PRODUCTS.filter(q => q.format === p.format && q !== p), sibling(p, { format: p.format === 'box' ? 'bottle' : 'box' })].map(card).join('')}</div>
-    </section>`;
+    ${bar('More from the Collection', [['Shop all', '#/collection']])}
+    <section class="shelf flush">${[...PRODUCTS.filter(q => q.format === p.format && q !== p), sibling(p, { format: p.format === 'box' ? 'bottle' : 'box' })].map(card).join('')}</section>`;
   },
 
   pourer(p) {
