@@ -194,7 +194,7 @@ const DRINKS = [
     steps: ['Fill a glass with ice and pour in the cold brew.', 'Add one 10 mL dose of Caramel.', 'Stir. Finish with a splash of milk if you like.'] },
 ];
 // the scroll-driven ritual uses lighter WebP copies of the frames; the hover animation keeps the PNGs
-const RITUAL_SRC = n => `assets/open/${String(n).padStart(2, '0')}.webp?v=1`;
+const RITUAL_SRC = n => `assets/open/${String(n).padStart(2, '0')}.webp?v=2`;
 const flavourOf = p => p.id.replace('-bottle', '');
 const ingredientsOf = p => `Filtered water, organic monk fruit extract, ${EXTRACT[flavourOf(p)]}, citric acid.`;
 const SPECS = [
@@ -1251,7 +1251,7 @@ const views = {
 };
 
 // ---------- Hover animation: the carton opening, frame by frame ----------
-const ANIM = { frames: 32, fps: 7, path: n => `assets/open/${String(n).padStart(2, '0')}.png?v=5` };
+const ANIM = { frames: 32, fps: 7, path: n => `assets/open/${String(n).padStart(2, '0')}.png?v=6` };
 let animCache = null;
 const loadFrames = () => animCache || (animCache = Promise.all(
   Array.from({ length: ANIM.frames }, (_, i) => new Promise(res => {
