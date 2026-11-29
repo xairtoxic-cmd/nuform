@@ -155,7 +155,7 @@ const POUR = {
   caramel:   { x0: .899, x1: .745, xi: 0.7835, hz: 0.7626, top: '#D0774F', left: ['#CA6E49', '#E48356'], right: ['#A4502E', '#B95D38'] },
 };
 // flavours whose "into the cup" photograph also has a looping film, assets/video/<flavour>-cup.mp4
-const CUP = [];
+const CUP = { vanilla: 0.6859, coconut: 0.6143, pistachio: 0.7425, caramel: 0.7732 };   // flavour: where the thread is across that film (the film is framed a touch differently from the photograph)
 const pourDrift = P => Math.abs(P.x1 - P.x0) * 1.25 + .03;      // how much wider than the frame the film is shown
 const pourX = P => { const d = pourDrift(P); return ((Math.max(P.x0, P.x1) * (1 + d) - d) + Math.min(P.x0, P.x1) * (1 + d)) / 2; };
 // the colour of the ingredient itself, for the flavour dots on the product page
@@ -612,15 +612,15 @@ const views = {
       </div>
     </section>
 
-    ${(P => { const X = pourX(P), fill = X > P.xi ? P.left : P.right; return `
-    <section class="pour" data-pour="${fl}" style="--well:${P.top};--d:${pourDrift(P).toFixed(3)};--X:${X.toFixed(4)};--xi:${P.xi};--hz:${(P.hz * 100).toFixed(1)}%;--wall:${fill[0]};--floor:${fill[1]}">
+    ${(P => { const X = pourX(P), xi = CUP[fl] || P.xi, fill = X > xi ? P.left : P.right; return `
+    <section class="pour" data-pour="${fl}" style="--well:${P.top};--d:${pourDrift(P).toFixed(3)};--X:${X.toFixed(4)};--xi:${xi};--hz:${(P.hz * 100).toFixed(1)}%;--wall:${fill[0]};--floor:${fill[1]}">
       <div class="pour-film">
         <video src="${FILM(fl, 'glide').video}" poster="${FILM(fl, 'glide').poster}" muted loop playsinline preload="none"></video>
         <p class="film-cap"><span>${FILM_NAMES[fl + '-glide']}</span><a href="#/still-life">All films</a></p>
       </div>
-      <div class="pour-still ${X > P.xi ? 'fade-left' : 'fade-right'}">
-        ${CUP.includes(fl)
-          ? `<video src="assets/video/${fl}-cup.mp4?v=1" poster="assets/p/pour-${fl}.webp" muted loop playsinline preload="none" aria-label="A thread of ${p.name} syrup falling into a glass of iced coffee"></video>`
+      <div class="pour-still ${X > xi ? 'fade-left' : 'fade-right'}">
+        ${CUP[fl]
+          ? `<video src="assets/video/${fl}-cup.mp4?v=1" poster="assets/video/${fl}-cup.jpg?v=1" muted loop playsinline preload="none" aria-label="A thread of ${p.name} syrup falling into a glass of iced coffee"></video>`
           : `<img src="assets/p/pour-${fl}.webp" srcset="assets/s/pour-${fl}.webp 760w, assets/p/pour-${fl}.webp 2200w" sizes="(max-width: 760px) 210vw, 100vw"
           alt="A thread of ${p.name} syrup falling into a glass of iced coffee" loading="lazy">`}
         <div class="pour-copy">
@@ -1231,8 +1231,8 @@ function fitHero() {
   const hero = $('[data-hero]');
   if (!hero) return;
   const cw = hero.clientWidth, ch = hero.clientHeight, a = 16 / 9, cover = Math.max(cw, ch * a);
-  // on a phone the films are far wider than the screen is: show all of the film, edge to edge, rather than crop it to the carton
-  const whole = matchMedia('(max-width: 760px)').matches;
+  // on a phone, or any upright screen, the films are far wider than the screen is: show all of the film, edge to edge, rather than crop it to the carton
+  const whole = matchMedia('(max-width: 760px), (max-aspect-ratio: 1/1)').matches;
   $$('.slide', hero).forEach((el, i) => {
     const v = $('video', el), c = CARTON_X[HERO[i].id] || .5;
     if (whole) return Object.assign(v.style, { width: cw + 'px', height: cw / a + 'px', left: '0px', top: '0px' });

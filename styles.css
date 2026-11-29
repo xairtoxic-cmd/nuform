@@ -1161,8 +1161,8 @@ model-viewer { display: block; width: 100%; height: min(74vh, 720px); background
   .stage-info { padding-top: 22px; }
 }
 
-/* ---------- Phone: the home film is shown whole, edge to edge, with its caption as a bar under it ---------- */
-@media (max-width: 760px) {
+/* ---------- Phone, or any upright screen: the home film is shown whole, edge to edge, with its caption as a bar under it ---------- */
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
   .hero, .is-home .hero { height: calc(56.25vw + 54px); min-height: 0; background: #fff; }
   .hero-cap { left: 0; right: 0; bottom: 0; border-bottom: var(--line); }
   .hero-cap span { height: 54px; }
