@@ -1161,14 +1161,10 @@ model-viewer { display: block; width: 100%; height: min(74vh, 720px); background
   .stage-info { padding-top: 22px; }
 }
 
-/* ---------- Phone, or any upright screen: the home film is shown whole, edge to edge, with its caption as a bar under it ---------- */
+/* ---------- Phone, or any upright screen: the home film fills the screen again. It is the tall version of the film
+   (the whole scene, with the studio's wall carried on above it and its floor below), placed by fitHero() ---------- */
 @media (max-width: 760px), (max-aspect-ratio: 1/1) {
-  .hero, .is-home .hero { height: calc(56.25vw + 54px); min-height: 0; background: #fff; }
-  .hero-cap { left: 0; right: 0; bottom: 0; border-bottom: var(--line); }
-  .hero-cap span { height: 54px; }
-  .hero-cap span:first-child { flex: 1; padding-left: var(--pad); }
-  .hero-cap .hero-go { padding: 0 22px; }
-  .hero .dots { display: flex; left: auto; right: 10px; top: calc(56.25vw - 38px); bottom: auto; height: 28px; padding: 0 6px; background: rgba(255, 255, 255, .88); }
+  .hero, .is-home .hero { height: calc(100vh - var(--header-h)); height: calc(100svh - var(--header-h)); min-height: 420px; }
 }
 
 /* ---------- The pour photograph as a looping film: it takes exactly the photograph's place ---------- */

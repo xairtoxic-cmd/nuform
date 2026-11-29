@@ -138,6 +138,9 @@ const FILM_NAMES = {
   'caramel-pour': 'No. 04, poured', 'caramel-glide': 'No. 04, rail',
 };
 const HERO = FLAVORS.map(f => ({ id: f.id, ...FILM(f.id, 'pour') }));
+// a phone or any upright screen: the wide films do not fit it, the tall ones do
+const heroTall = () => matchMedia('(max-width: 760px), (max-aspect-ratio: 1/1)').matches;
+const TALL = { w: 1080, h: 2340, y1: 1708 };   // the tall frame, and the row where the film proper ends inside it
 const FLAVOUR_LINE = {
   vanilla: 'Madagascar vanilla extract. Warm, rounded, aromatic.',
   coconut: 'Organic coconut extract. Crisp, creamy, subtly toasted.',
@@ -376,12 +379,13 @@ const views = {
       </a>`;
     const lines = (...t) => t.map((l, i) => `<span class="rvl"><span style="--i:${i}">${l}</span></span>`).join('');
     const claims = ['No Artificial Additives', 'Zero Glycemic Impact', '100% Natural Origin', 'Organic Monk Fruit', '10 mL Precision Dose'];
+    const tall = heroTall();
     return `
-    <div class="hero" data-hero>
+    <div class="hero" data-hero data-tall="${tall ? 1 : 0}">
       <h1 class="sr-only">NUFORM, a natural liquid sweetener in four flavours</h1>
       ${HERO.map((h, i) => `
         <a class="slide ${i ? '' : 'on'}" href="#/product/${h.id}">
-          <video src="${h.video}" poster="${h.poster}" muted loop playsinline preload="${i ? 'none' : 'auto'}"></video>
+          <video src="${tall ? `assets/video/${h.id}-tall.mp4?v=1` : h.video}" poster="${tall ? `assets/video/${h.id}-tall.jpg?v=1` : h.poster}" muted loop playsinline preload="${i ? 'none' : 'auto'}"></video>
           <div class="hero-cap"><span><b>No. ${FLAVORS[i].no}</b>${FLAVORS[i].name}</span><span class="hero-go">View Item</span></div>
         </a>`).join('')}
       <div class="dots">${HERO.map((h, i) => `<button type="button" data-slide="${i}" aria-pressed="${!i}" aria-label="Show film ${i + 1}"></button>`).join('')}</div>
@@ -1224,11 +1228,15 @@ function fitHero() {
   const hero = $('[data-hero]');
   if (!hero) return;
   const cw = hero.clientWidth, ch = hero.clientHeight, a = 16 / 9, cover = Math.max(cw, ch * a);
-  // on a phone, or any upright screen, the films are far wider than the screen is: show all of the film, edge to edge, rather than crop it to the carton
-  const whole = matchMedia('(max-width: 760px), (max-aspect-ratio: 1/1)').matches;
+  // upright screens show the tall film at full width, placed so the scene sits low with a strip of floor under it
+  const whole = hero.dataset.tall === '1';
   $$('.slide', hero).forEach((el, i) => {
     const v = $('video', el), c = CARTON_X[HERO[i].id] || .5;
-    if (whole) return Object.assign(v.style, { width: cw + 'px', height: cw / a + 'px', left: '0px', top: '0px' });
+    if (whole) {
+      const k = cw / TALL.w, vh = TALL.h * k, floor = Math.max(ch * .17, 96);
+      const top = Math.max(ch - vh, Math.min(0, ch - floor - TALL.y1 * k));
+      return Object.assign(v.style, { width: cw + 'px', height: vh + 'px', left: '0px', top: top + 'px' });
+    }
     const need = cw / (2 * Math.min(c, 1 - c));                 // how wide the film must be for the carton to reach the centre
     const w = Math.min(Math.max(cover, need), cover * 1.28), h = w / a;
     // the wordmark is centred on the window, scrollbar included, so the carton aims for the same line
@@ -1237,7 +1245,12 @@ function fitHero() {
     Object.assign(v.style, { width: w + 'px', height: h + 'px', left: left + 'px', top: (ch - h) / 2 + 'px' });
   });
 }
-addEventListener('resize', fitHero);
+addEventListener('resize', () => {
+  // turning a phone or tablet changes which film fits: draw the home page again with the other one
+  const hero = $('[data-hero]');
+  if (hero && (hero.dataset.tall === '1') !== heroTall()) return route(false);
+  fitHero();
+});
 
 // ---------- Product page: the syrup thread leaves the film and falls into a glass of coffee ----------
 let pourRaf = 0;
