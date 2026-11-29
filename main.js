@@ -1,0 +1,1577 @@
+/* NUFORM storefront — static prototype. Hash-routed, bag in localStorage. */
+
+// ============ EDIT ME ============
+// PLACEHOLDER prices. Replace with the real ones.
+const PRICES = { box: 24, bottle: 48, pourer: 14 };
+const CURRENCY = '$';
+const FLAVORS = [
+  { id: 'vanilla', no: '01', name: 'Vanilla',
+    notes: 'Warm, rounded, aromatic bean richness without cloying sweetness.' },
+  { id: 'coconut', no: '02', name: 'Coconut',
+    notes: 'Crisp, creamy, subtly toasted. Tailored for iced espresso.',
+    ingredients: 'Filtered water, organic monk fruit extract, natural coconut extract, citric acid.' },
+  { id: 'pistachio', no: '03', name: 'Pistachio',
+    notes: 'Delicate roasted nuttiness with a velvety finish.' },
+  { id: 'caramel', no: '04', name: 'Caramel',
+    notes: 'Deep, silky caramelised amber richness that cuts cleanly through dark roast.' },
+];
+// Which photographs each product shows, first one is the card image. Files live in assets/p/.
+const SHOTS = {
+  'vanilla':          ['pack', 'studio', 'pour', 'cafe', 'flat'],
+  'coconut':          ['pack', 'studio', 'stone', 'pour', 'cafe', 'flat', 'snow'],
+  'pistachio':        ['pack', 'studio', 'cafe', 'flat'],
+  'caramel':          ['pack', 'lacquer', '/assets/caramel.webp', '/assets/caramel-34.webp'],
+  'vanilla-bottle':   ['pack', 'studio', 'stone', 'pour', 'cafe', 'bar', 'row'],
+  'coconut-bottle':   ['pack', 'studio', 'stone', 'pour', 'cafe', 'bar'],
+  'pistachio-bottle': ['pack', 'studio', 'stone', 'pour', 'bar', 'cove'],
+  'caramel-bottle':   ['pack', 'studio', 'stone', 'pour', 'cafe', 'bar'],
+};
+const FORMATS = {
+  box:    { label: 'Sachets', sub: '20 Packets • 10 mL', size: '20 × 10 mL', suffix: '',
+            desc: 'One 10 mL sachet sweetens a single coffee or matcha. Twenty sachets in every box.',
+            use: ['Tear at the notch. No scissors.', 'Pour directly into hot or iced coffee or matcha.', 'Stir. One sachet, 10 mL, dissolved.'] },
+  bottle: { label: 'Bottles', sub: '750 mL • 75 Doses', size: '750 mL', suffix: ' 750 mL',
+            desc: 'The countertop bottle. 750 mL, seventy-five 10 mL doses.',
+            use: ['Measure one 10 mL dose.', 'Add to hot or iced coffee, matcha or tea.', 'Stir.'] },
+};
+const PRODUCTS = Object.keys(FORMATS).flatMap(format => FLAVORS.map(f => {
+  const id = format === 'box' ? f.id : `${f.id}-bottle`;
+  const F = FORMATS[format];
+  const gallery = SHOTS[id].map(s => [
+    s[0] === '/' ? s.slice(1) : `assets/p/${f.id}-${format}-${s}.webp`,
+    `NUFORM No. ${f.no} ${f.name} ${format === 'box' ? 'carton' : 'bottle'}`]);
+  return { ...f, id, format, available: true, price: PRICES[format], sub: F.sub, size: F.size, use: F.use,
+    notes: `${f.notes} ${F.desc}`, title: `No. ${f.no} ${f.name}${F.suffix}`,
+    image: gallery[0][0], gallery, anim: id === 'coconut' };
+}));
+// The reusable speed pourer. An accessory for the 750 mL bottle, not a flavour.
+// Its claims are the ones printed on its box; its sizes are from the pour spout spec sheet.
+const POURER_SHOTS = [
+  ['pack', 'The NUFORM reusable speed pourer beside its box'],
+  ['bar', 'The speed pourer fitted to a NUFORM Vanilla bottle on a coffee bar'],
+  ['pour', 'NUFORM Vanilla poured through the speed pourer into iced coffee'],
+  ['still', 'The stainless steel speed pourer on travertine'],
+  ['dims', 'The speed pourer and its box with their sizes'],
+];
+const POURER_FEATS = [
+  ['Self-closing weighted flap', 'Keeps contents clean and hygienic.'],
+  ['Syrup-grade flow', 'Wider bore for a smooth, consistent pour.'],
+  ['Reusable and durable', 'Food-grade stainless steel and silicone. Wash and reuse.'],
+];
+PRODUCTS.push({
+  id: 'pourer', format: 'pourer', no: '', name: 'Speed Pourer', title: 'The Reusable Speed Pourer',
+  available: true, price: PRICES.pourer, sub: 'Stainless Steel • Fits 750 mL', size: '105 mm',
+  notes: 'A stainless steel spout for the 750 mL bottle. The weighted flap closes itself between pours, and the wider bore is cut for syrup.',
+  use: ['Unscrew the cap.', 'Press the pourer into the neck until the seal sits tight.', 'Tip to pour. The flap closes again when the bottle is upright.'],
+  gallery: POURER_SHOTS.map(([k, alt]) => [`assets/p/pourer-${k}.webp`, alt]),
+  image: 'assets/p/pourer-pack.webp', anim: false,
+});
+// =================================
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const money = n => CURRENCY + n.toFixed(2);
+const byId = id => PRODUCTS.find(p => p.id === id);
+const title = p => p.title;
+// src + srcset: a 760px copy for cards and phones, the full file for large slots
+const pic = (src, sizes) => {
+  const full = /wide|niche|ledge|trio/.test(src) ? 2200 : 1500;
+  return `src="${src}" srcset="assets/s/${src.split('/').pop()} 760w, ${src} ${full}w" sizes="${sizes}"`;
+};
+const CARD_SIZES = '(max-width: 960px) 50vw, 25vw';
+const WIDE_SIZES = '(max-width: 960px) 100vw, 50vw';
+
+const wish = {
+  ids: (() => { try { return JSON.parse(localStorage.getItem('nuform-wish')) || []; } catch { return []; } })(),
+  has(id) { return this.ids.includes(id); },
+  toggle(id) {
+    this.ids = this.has(id) ? this.ids.filter(x => x !== id) : [...this.ids, id];
+    localStorage.setItem('nuform-wish', JSON.stringify(this.ids));
+    renderWish();
+  },
+};
+const HEART = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M12 20.5S3.5 15.4 3.5 9.3A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 8.500 1.700c0 6.100-8.500 11.200-8.500 11.200z"/></svg>';
+const heart = p => `<button class="heart" type="button" data-wish="${p.id}" aria-pressed="${wish.has(p.id)}" aria-label="Save ${title(p)} to wishlist">${HEART}</button>`;
+function renderWish() {
+  $$('[data-wish-count]').forEach(el => { el.textContent = wish.ids.length; el.toggleAttribute('data-zero', !wish.ids.length); });
+  $$('[data-wish]').forEach(b => b.setAttribute('aria-pressed', wish.has(b.dataset.wish)));
+  if (location.hash.startsWith('#/wishlist')) route(false);
+}
+
+const EXTRACT = {
+  vanilla: 'Madagascar vanilla extract', coconut: 'organic coconut extract',
+  pistachio: 'roasted pistachio extract', caramel: 'natural caramel flavour',
+};
+// each flavour's colour world, used behind its artwork
+const TINT = { vanilla: '#EDE4D3', coconut: '#EEECE7', pistachio: '#E1E8CB', caramel: '#F2DCC1', pourer: '#E8E4DD' };
+const RITUAL = [
+  [0, 'Open', 'Slide the drawer up. Twenty sachets inside.'],
+  [9, 'Take', 'One sachet. One coffee. 10 mL, measured for you.'],
+  [17, 'Tear', 'Tear at the notch. No scissors, no pump, no sticky bottle.'],
+  [21, 'Pour', 'Straight into hot or iced coffee or matcha. Stir.'],
+];
+// big type whose lines slide up one after another when they enter the screen
+const rvLines = (...t) => t.map((l, i) => `<span class="rvl"><span style="--i:${i}">${l}</span></span>`).join('');
+// Flavour finder. Coconut and Caramel pairings come from their tasting notes; Vanilla and Pistachio are suggestions.
+const QUIZ = {
+  cup: ["What's in", 'the cup?', [['Iced espresso', 'coconut'], ['Dark roast', 'caramel'], ['Latte or flat white', 'vanilla'], ['Matcha', 'pistachio']]],
+  pace: ['How do you', 'take it?', [['One cup a day', 'box'], ['Several a day', 'bottle'], ['Out of the house', 'box'], ['For the whole household', 'bottle']]],
+};
+let quiz = {};
+// full-width page banner: a photo or a silent looping video with the page title set over it
+const banner = ({ title, sub = '', crumb = '', src, video, poster, pos = '50% 50%', mpos = '', side = 'left', alt = '' }) => `
+  <section class="banner ${side}">
+    ${video
+      ? `<video class="banner-media" src="${video}" poster="${poster}" muted loop playsinline ${REVEAL ? 'autoplay' : ''} style="--pos:${pos};--mpos:${mpos || pos}"></video>`
+      : `<img class="banner-media" ${pic(src, '100vw')} alt="${alt}" style="--pos:${pos};--mpos:${mpos || pos}" fetchpriority="high">`}
+    <div class="banner-copy">
+      ${crumb ? `<p class="banner-crumb">${crumb}</p>` : ''}
+      <h1 class="display" data-rv>${rvLines(...title)}</h1>
+      ${sub ? `<p class="banner-sub">${sub}</p>` : ''}
+    </div>
+  </section>`;
+const FILM = (f, kind) => ({ video: `assets/video/${f}-${kind}.mp4?v=4`, poster: `assets/video/${f}-${kind}.jpg` });
+const FILM_NAMES = {
+  'vanilla-pour': 'No. 01, poured', 'vanilla-glide': 'No. 01, spiral',
+  'coconut-pour': 'No. 02, poured', 'coconut-glide': 'No. 02, gutters',
+  'pistachio-pour': 'No. 03, poured', 'pistachio-glide': 'No. 03, staircase',
+  'caramel-pour': 'No. 04, poured', 'caramel-glide': 'No. 04, rail',
+};
+const HERO = FLAVORS.map(f => ({ id: f.id, ...FILM(f.id, 'pour') }));
+const FLAVOUR_LINE = {
+  vanilla: 'Madagascar vanilla extract. Warm, rounded, aromatic.',
+  coconut: 'Organic coconut extract. Crisp, creamy, subtly toasted.',
+  pistachio: 'Roasted pistachio extract. Delicate nuttiness, velvety finish.',
+  caramel: 'Natural caramel flavour. Deep, silky, caramelised.',
+};
+// where the carton sits across each pour film, so the hero can put it dead centre under the wordmark
+const CARTON_X = { vanilla: .479, coconut: .486, pistachio: .402, caramel: .505 };
+// glide films: where the falling thread of syrup is at the first and last frame (the camera drifts),
+// the syrup's colour, and the colour of the set's floor for the section the thread falls into
+const POUR = {
+  vanilla:   { x0: .827, x1: .791, xi: 0.6957, hz: 0.6935, top: '#F0DFCB', left: ['#F1DDC5', '#F3E7D7'], right: ['#DDBFA3', '#E6D1BC'] },
+  coconut:   { x0: .585, x1: .504, xi: 0.6252, hz: 0.6644, top: '#B3D8EB', left: ['#BBDAEE', '#C5E0F1'], right: ['#90BCD5', '#A5C8DE'] },
+  pistachio: { x0: .906, x1: .809, xi: 0.7527, hz: 0.7388, top: '#D6DBB4', left: ['#D8DEBA', '#E0E5C5'], right: ['#B2B98A', '#C0C99D'] },
+  caramel:   { x0: .899, x1: .745, xi: 0.7835, hz: 0.7626, top: '#D0774F', left: ['#CA6E49', '#E48356'], right: ['#A4502E', '#B95D38'] },
+};
+const pourDrift = P => Math.abs(P.x1 - P.x0) * 1.25 + .03;      // how much wider than the frame the film is shown
+const pourX = P => { const d = pourDrift(P); return ((Math.max(P.x0, P.x1) * (1 + d) - d) + Math.min(P.x0, P.x1) * (1 + d)) / 2; };
+// the colour of the ingredient itself, for the flavour dots on the product page
+const SWATCH = { vanilla: '#D8BC86', coconut: '#F6F3EC', pistachio: '#A8BE58', caramel: '#C6762D' };
+let sort = 'featured';
+// serving suggestions, one per flavour
+const DRINKS = [
+  { f: 'vanilla', name: 'Vanilla Flat White', img: 'assets/p/vanilla-box-flat.webp',
+    need: ['Double espresso', '120 mL steamed milk', 'One sachet of No. 01 Vanilla'],
+    steps: ['Pull a double espresso into a warm cup.', 'Tear the sachet and stir it into the espresso.', 'Pour the steamed milk over the top.'] },
+  { f: 'coconut', name: 'Iced Coconut Espresso', img: 'assets/p/coconut-box-pour.webp',
+    need: ['Double espresso', 'A glass of ice', '150 mL cold milk', 'One sachet of No. 02 Coconut'],
+    steps: ['Fill a glass with ice and pour in the milk.', 'Pour the espresso over the top.', 'Tear the sachet, pour and stir.'] },
+  { f: 'pistachio', name: 'Pistachio Matcha Latte', img: 'assets/p/pistachio-box-flat.webp',
+    need: ['2 g matcha', '60 mL hot water, not boiling', '150 mL warm milk', 'One sachet of No. 03 Pistachio'],
+    steps: ['Whisk the matcha with the hot water until smooth.', 'Tear the sachet and stir it in.', 'Top with the warm milk.'] },
+  { f: 'caramel', name: 'Caramel Cold Brew', img: 'assets/p/caramel-bottle-pour.webp',
+    need: ['200 mL cold brew', 'A glass of ice', 'One 10 mL dose of No. 04 Caramel'],
+    steps: ['Fill a glass with ice and pour in the cold brew.', 'Add one 10 mL dose of Caramel.', 'Stir. Finish with a splash of milk if you like.'] },
+];
+// the scroll-driven ritual uses lighter WebP copies of the frames; the hover animation keeps the PNGs
+const RITUAL_SRC = n => `assets/open/${String(n).padStart(2, '0')}.webp?v=1`;
+const flavourOf = p => p.id.replace('-bottle', '');
+const ingredientsOf = p => `Filtered water, organic monk fruit extract, ${EXTRACT[flavourOf(p)]}, citric acid.`;
+const SPECS = [
+  ['Sweetener', 'Monk Fruit', 'Derived entirely from organic, sun-ripened monk fruit (Siraitia grosvenorii). Only the highest grade extract, for clean, intense sweetness with zero glycemic impact.'],
+  ['Base', 'Filtered Water', 'Triple-filtered water. No thickeners, no gums and no artificial stabilizers. A clean pour that dissolves instantly in any liquid.'],
+  ['Extract', 'Natural Flavors', 'Origin-specific botanical extracts: Madagascar vanilla, organic coconut, roasted pistachio and caramel. Never artificial, never synthetic.'],
+  ['pH Balance', 'Citric Acid', 'A microscopic touch of natural citric acid keeps the zero-calorie formula fresh and shelf-stable without artificial preservatives.'],
+];
+const specRow = () => `
+  <section class="specs">
+    ${SPECS.map(([k, v, body], i) => `
+      <article class="spec"><b>0${i + 1}</b><h3><small>${k}</small>${v}</h3><p>${body}</p></article>`).join('')}
+  </section>`;
+// sticky section bar with arrow links, the page's running headline
+// 3D: the user's own packaging model (site/3d), one live engine that can show any of the eight products.
+// Each flavour turns on the colour of its film set.
+const SET = { vanilla: '#E3D0C0', coconut: '#B6D2E6', pistachio: '#BFC891', caramel: '#C16D44', pourer: '#D6D2CB' };
+const setCol = (kind, fl) => kind === 'pourer' ? SET.pourer : SET[fl];
+const KIND = { box: 'carton', bottle: 'bottle', pourer: 'pourer' };
+const VIEWS = {
+  carton: [['closed', 'Closed'], ['open', 'Drawer open'], ['exploded', 'Pulled apart']],
+  bottle: [['front', 'Front label'], ['back', 'Back label']],
+  pourer: [['set', 'Pourer + box'], ['back', 'Box back'], ['fitted', 'On the bottle']],
+};
+const viewButtons = kind => VIEWS[kind].map(([k, l], i) => `<button type="button" data-v3d-view="${k}" aria-pressed="${!i}">${l}</button>`).join('');
+const viewer3d = ({ fl, kind, picker = false }) => {
+  const F = FLAVORS.find(x => x.id === fl), what = k => k === 'carton' ? '20-sachet carton' : '750 mL bottle';
+  return `
+  <section class="v3d ${picker ? 'v3d-pick' : ''}" data-v3d data-p="${kind}" data-f="${fl}" style="--set:${setCol(kind, fl)}">
+    <div class="v3d-frame" data-v3d-frame><p class="v3d-load" data-v3d-load>Building the model</p></div>
+    <div class="v3d-top">
+      ${picker
+        ? `<h2 class="display" data-rv>${rvLines('In the', 'round.')}</h2><p>Every carton and bottle, and the pourer, live in 3D. Pick one, then drag to turn it.</p>`
+        : kind === 'pourer' ? `<p class="v3d-name"><b class="serif">The Pourer</b><span>Reusable · stainless steel</span></p>`
+        : `<p class="v3d-name"><b class="serif">No. ${F.no}</b><span>${F.name} · ${what(kind)}</span></p>`}
+    </div>
+    <div class="v3d-ui">
+      ${picker ? `
+      <div class="v3d-group" role="group" aria-label="Flavour">
+        ${FLAVORS.map(f => `<button type="button" data-v3d-flav="${f.id}" aria-pressed="${f.id === fl}"><small>${f.no}</small>${f.name}</button>`).join('')}
+      </div>
+      <div class="v3d-group" role="group" aria-label="Format">
+        ${[['carton', 'Sachets'], ['bottle', 'Bottle'], ['pourer', 'Pourer']].map(([k, l]) => `<button type="button" data-v3d-prod="${k}" aria-pressed="${k === kind}">${l}</button>`).join('')}
+      </div>
+      <a class="v3d-go" data-v3d-link href="#/product/${fl}${kind === 'bottle' ? '-bottle' : ''}">View Item</a>` : `
+      <div class="v3d-group" role="group" aria-label="View" data-v3d-views>${viewButtons(kind)}</div>
+      <div class="v3d-group"><button type="button" data-v3d-dims aria-pressed="false">Dimensions</button></div>
+      <p class="v3d-hint" aria-hidden="true">Drag to turn</p>`}
+    </div>
+  </section>`;
+};
+
+const bar = (title, links = [], id = '') => `
+  <div class="bar" ${id ? `id="${id}"` : ''}>
+    <h2>${title}</h2>
+    <nav>${links.map(([l, h]) => `<a class="arrow" href="${h}">${l}</a>`).join('')}</nav>
+  </div>`;
+
+const pourerRow = (flip = false) => { const q = byId('pourer'); return `
+    ${bar('The Pourer', [['View Item', '#/product/pourer']])}
+    <section class="fm-row ${flip ? 'flip' : ''}">
+      <a class="about-shot" href="#/product/pourer"><img ${pic('assets/p/pourer-bar.webp', '(max-width: 760px) 100vw, 50vw')} alt="${q.gallery[1][1]}" loading="lazy"></a>
+      <div class="fm-copy" style="background:${TINT.pourer}">
+        <p class="eyebrow">For the 750 mL bottle</p>
+        <h2 class="display drink-name" data-rv>${rvLines('Cap off.', 'Pourer in.')}</h2>
+        <p>${q.notes}</p>
+        <p class="muted">${q.sub} · ${money(q.price)}</p>
+        <div class="quiz-actions">
+          <button class="btn" type="button" data-add="pourer">Add to Bag</button>
+          <a class="btn-outline" href="#/product/pourer">View Item</a>
+        </div>
+      </div>
+    </section>`; };
+
+const sibling = (p, o) => PRODUCTS.find(q => q.no === (o.no || p.no) && q.format === (o.format || p.format));
+
+// ---------- Bag ----------
+const cart = {
+  items: (() => { try { return JSON.parse(localStorage.getItem('nuform-cart')) || {}; } catch { return {}; } })(),
+  save() { localStorage.setItem('nuform-cart', JSON.stringify(this.items)); renderCart(); },
+  add(id, n = 1) { this.items[id] = (this.items[id] || 0) + n; this.save(); },
+  set(id, n) { if (n <= 0) delete this.items[id]; else this.items[id] = n; this.save(); },
+  count() { return Object.values(this.items).reduce((a, b) => a + b, 0); },
+  subtotal() { return this.lines().reduce((a, l) => a + l.qty * l.p.price, 0); },
+  lines() { return Object.entries(this.items).map(([id, qty]) => ({ p: byId(id), qty })).filter(l => l.p); },
+};
+
+const lineHTML = ({ p, qty }, editable = true) => `
+  <div class="line">
+    <div class="line-media"><img src="assets/s/${p.image.split('/').pop()}" alt=""></div>
+    <div>
+      <strong>${title(p)}</strong>
+      <span class="muted">${p.sub}</span>
+      ${editable ? `<div class="qty" aria-label="Quantity">
+        <button type="button" data-line-qty="${p.id}" data-d="-1" aria-label="Decrease">−</button>
+        <span>${qty}</span>
+        <button type="button" data-line-qty="${p.id}" data-d="1" aria-label="Increase">+</button>
+      </div>` : `<span class="muted"> × ${qty}</span>`}
+    </div>
+    <div class="line-end">
+      <span>${money(qty * p.price)}</span>
+      ${editable ? `<button type="button" class="link" data-line-remove="${p.id}">Remove</button>` : ''}
+    </div>
+  </div>`;
+
+// one suggestion under the bag: the other format of something already in it
+function bagSuggestion(lines) {
+  const wantsPourer = lines.some(l => l.p.format === 'bottle') && !cart.items.pourer;
+  const q = wantsPourer ? byId('pourer')
+    : lines.map(l => l.p.format === 'pourer' ? null : sibling(l.p, { format: l.p.format === 'box' ? 'bottle' : 'box' })).find(x => x && !cart.items[x.id]);
+  if (!q) return '';
+  return `
+  <div class="drawer-more">
+    <h3>${q.format === 'pourer' ? 'For the bottle' : 'Make it a set'}</h3>
+    <div class="line">
+      <div class="line-media"><img src="assets/s/${q.image.split('/').pop()}" alt=""></div>
+      <div><strong>${title(q)}</strong><span class="muted">${q.sub}</span></div>
+      <div class="line-end"><span>${money(q.price)}</span><button type="button" class="link" data-add="${q.id}">Add</button></div>
+    </div>
+  </div>`;
+}
+
+function renderCart() {
+  $$('[data-cart-count]').forEach(el => {
+    el.textContent = cart.count();
+    el.toggleAttribute('data-zero', cart.count() === 0);
+  });
+  const lines = cart.lines();
+  $('[data-cart-lines]').innerHTML = lines.length
+    ? lines.map(l => lineHTML(l)).join('') + bagSuggestion(lines)
+    : '<p>Your bag is empty.</p>';
+  $('[data-cart-subtotal]').textContent = money(cart.subtotal());
+  $('[data-checkout-link]').toggleAttribute('hidden', !lines.length);
+  if (location.hash.startsWith('#/checkout')) route(false);
+}
+
+const drawer = $('.cart-drawer'), scrim = $('.scrim');
+let lastFocus = null;
+function openCart() {
+  lastFocus = document.activeElement;
+  drawer.hidden = scrim.hidden = false;
+  $('[data-cart-close]', drawer).focus();
+}
+function closeCart() {
+  drawer.hidden = scrim.hidden = true;
+  if (lastFocus) lastFocus.focus();
+}
+
+// ---------- Shared pieces ----------
+const placard = p => `<div class="placard"><div><b>No. ${p.no}</b><span>Forthcoming</span></div></div>`;
+
+const card = p => `
+  <article class="card">
+    <div class="card-shot">
+      <a class="card-media" href="#/product/${p.id}" ${p.anim ? 'data-open-anim' : ''}>
+        ${p.image ? `<img ${pic(p.image, CARD_SIZES)} alt="NUFORM ${title(p)}" loading="lazy">` : placard(p)}
+        ${!p.anim && p.gallery && p.gallery[1] ? `<img class="alt-shot" ${pic(p.gallery[1][0], CARD_SIZES)} alt="" loading="lazy">` : ''}
+        <span class="card-tag" aria-hidden="true">${p.name.toLowerCase()}</span>
+      </a>
+      ${p.available ? `<button class="quick" type="button" data-add="${p.id}" aria-label="Add ${title(p)} to bag"><span>Add to Bag</span></button>
+      <button class="look-btn" type="button" data-look="${p.id}" aria-label="See ${title(p)} in 3D">3D</button>` : ''}
+    </div>
+    <div class="card-body">
+      <div class="card-top"><a class="card-name" href="#/product/${p.id}">${title(p)}</a>${heart(p)}</div>
+      <span class="card-sub">${p.sub}</span>
+      <span class="card-price">${p.available ? money(p.price) : 'Forthcoming'}</span>
+    </div>
+  </article>`;
+
+const pageHead = (h, sub) => `
+  <section class="page-head">
+    <h1 class="serif">${h}</h1>
+    <p>${sub}</p>
+  </section>`;
+
+let filter = 'all';
+
+// ---------- Views ----------
+const views = {
+  home() {
+    const c = id => card(byId(id));
+    const panel = (src, alt, href, label) => `
+      <a class="panel" href="${href}">
+        <div class="panel-media" data-rv><img ${pic(src, '(max-width: 760px) 80vw, 50vw')} alt="${alt}" loading="lazy"></div>
+        <span class="panel-label">${label}</span>
+      </a>`;
+    const lines = (...t) => t.map((l, i) => `<span class="rvl"><span style="--i:${i}">${l}</span></span>`).join('');
+    const claims = ['No Artificial Additives', 'Zero Glycemic Impact', '100% Natural Origin', 'Organic Monk Fruit', '10 mL Precision Dose'];
+    return `
+    <div class="hero" data-hero>
+      <h1 class="sr-only">NUFORM, a natural liquid sweetener in four flavours</h1>
+      ${HERO.map((h, i) => `
+        <a class="slide ${i ? '' : 'on'}" href="#/product/${h.id}">
+          <video src="${h.video}" poster="${h.poster}" muted loop playsinline preload="${i ? 'none' : 'auto'}"></video>
+          <div class="hero-cap"><span><b>No. ${FLAVORS[i].no}</b>${FLAVORS[i].name}</span><span class="hero-go">View Item</span></div>
+        </a>`).join('')}
+      <div class="dots">${HERO.map((h, i) => `<button type="button" data-slide="${i}" aria-pressed="${!i}" aria-label="Show film ${i + 1}"></button>`).join('')}</div>
+    </div>
+
+    <section class="statement">
+      <p class="display" data-rv>${lines('One sachet.', 'Ten millilitres.', 'Nothing artificial.')}</p>
+      <p class="statement-sub" data-rv>A natural liquid sweetener for coffee and matcha, measured into single doses. Four flavours, in sachets and bottles.</p>
+    </section>
+
+    ${bar('The Flavours', [['Shop all', '#/collection'], ['Formulation', '#/formulation']])}
+    <section class="flav" data-flav style="background:${TINT[FLAVORS[0].id]}">
+      <div class="flav-left">
+        <ol class="flav-list">
+          ${FLAVORS.map((f, i) => `
+            <li><button type="button" data-flav-pick="${i}" aria-pressed="${!i}"><small>No. ${f.no}</small>${f.name}</button></li>`).join('')}
+        </ol>
+        <div class="flav-info">
+          ${FLAVORS.map((f, i) => `
+            <div class="${i ? '' : 'on'}">
+              <p>${f.notes}</p>
+              <a class="arrow" href="#/product/${f.id}">20 Sachets — ${money(PRICES.box)}</a>
+              <a class="arrow" href="#/product/${f.id}-bottle">750 mL Bottle — ${money(PRICES.bottle)}</a>
+            </div>`).join('')}
+        </div>
+      </div>
+      <div class="flav-stage">
+        ${FLAVORS.map((f, i) => `<img class="${i ? '' : 'on'}" src="assets/f/${f.id}.webp" alt="NUFORM No. ${f.no} ${f.name} sachet with its ingredient" ${i ? 'loading="lazy"' : ''}>`).join('')}
+      </div>
+    </section>
+
+    ${bar('The Ritual', [['Drink recipes', '#/rituals'], ['Shop sachets', '#/collection/box']])}
+    <section class="ritual" data-ritual>
+      <div class="ritual-stick">
+        <ol class="ritual-steps">
+          ${RITUAL.map(([, t, d], i) => `<li class="${i ? '' : 'on'}"><b>0${i + 1}</b><h3 class="display">${t}</h3><p>${d}</p></li>`).join('')}
+        </ol>
+        <div class="ritual-stage"><img data-ritual-img src="${RITUAL_SRC(1)}" alt="The NUFORM carton opening, a sachet being torn and poured into iced coffee"></div>
+        <div class="ritual-meter" aria-hidden="true"><i data-ritual-bar></i></div>
+      </div>
+    </section>
+
+    <div class="marquee" aria-hidden="true"><div class="marquee-track">
+      ${[0, 1].map(() => claims.map(t => `<span>${t}</span>`).join('')).join('')}
+    </div></div>
+
+    ${bar('The Sachets', [['All sachets', '#/collection/box']])}
+    <section class="lead">
+      <h3>Single-dose rituals</h3>
+      <p>One 10 mL sachet sweetens a single coffee or matcha. Twenty in every box.</p>
+    </section>
+    <section class="shelf flush">${c('vanilla')}${c('coconut')}${c('pistachio')}${c('caramel')}</section>
+
+    <section class="panels three">
+      ${panel('assets/p/coconut-box-pour.webp', 'A NUFORM sachet being poured into iced coffee', '#/collection/box', 'Sachets')}
+      ${panel('assets/p/vanilla-bottle-bar.webp', 'NUFORM Vanilla bottle on a home coffee bar', '#/collection/bottle', 'Bottles')}
+      ${panel('assets/p/pistachio-bottle-cove.webp', 'NUFORM Pistachio bottle beside an open pistachio', '#/formulation', 'Formulation')}
+    </section>
+
+    ${bar('The Bottles', [['All bottles', '#/collection/bottle']])}
+    <section class="lead">
+      <h3>The countertop bottle</h3>
+      <p>750 mL of the same formula. Seventy-five 10 mL doses, for the home coffee bar.</p>
+    </section>
+    <section class="shelf flush">${c('vanilla-bottle')}${c('coconut-bottle')}${c('pistachio-bottle')}${c('caramel-bottle')}</section>
+
+    ${pourerRow()}
+
+    ${bar('In 3D', [['Shop all', '#/collection']])}
+    ${viewer3d({ fl: 'vanilla', kind: 'carton', picker: true })}
+
+    ${bar('Pure Formulation', [['Read the formulation', '#/formulation']])}
+    ${specRow()}
+
+    ${bar('Still Life', [['Visual archive', '#/still-life']])}
+    <section class="panels two">
+      ${panel('assets/p/caramel-box-lacquer.webp', 'NUFORM Caramel carton on a dark lacquer stage', '#/still-life', 'No. 04, lacquer')}
+      ${panel('assets/p/coconut-box-snow.webp', 'NUFORM Coconut carton in falling coconut flakes', '#/still-life', 'No. 02, snowfall')}
+    </section>`;
+  },
+
+  collection(arg) {
+    const names = { all: 'All', box: 'Sachets', bottle: 'Bottles' };
+    filter = names[arg] ? arg : 'all';
+    let list = PRODUCTS.filter(p => p.format !== 'pourer' && (filter === 'all' || p.format === filter));
+    if (sort !== 'featured') list = [...list].sort((a, b) => (sort === 'low' ? a.price - b.price : b.price - a.price));
+    const chip = k => `<a href="#/collection${k === 'all' ? '' : '/' + k}" ${filter === k ? 'aria-current="true"' : ''}>${names[k]}</a>`;
+    const tile = (video, poster, name) => `
+      <a class="tile span-2" href="#/still-life">
+        <div class="tile-media"><video src="${video}" poster="${poster}" muted loop playsinline preload="none"></video></div>
+        <div class="card-body"><span class="card-name">${name}</span><span class="card-sub">Still Life</span></div>
+      </a>`;
+    const cards = list.map(card);
+    // the full range is broken up by two film tiles, the way an editorial grid is
+    const grid = filter === 'all' && sort === 'featured'
+      ? [...cards.slice(0, 4), tile(FILM('coconut', 'glide').video, FILM('coconut', 'glide').poster, FILM_NAMES['coconut-glide']), ...cards.slice(4, 8),
+         tile(FILM('caramel', 'glide').video, FILM('caramel', 'glide').poster, FILM_NAMES['caramel-glide'])]
+      : cards;
+    return `
+    ${banner({
+      title: filter === 'all' ? ['The', 'Collection'] : [names[filter]],
+      sub: filter === 'bottle' ? '750 mL of the same formula. Seventy-five 10 mL doses.'
+        : filter === 'box' ? 'One 10 mL sachet sweetens a single coffee or matcha. Twenty in every box.'
+        : 'Natural liquid sweeteners for coffee and matcha. Four flavours, in sachets and bottles, and a pourer for the bottle.',
+      crumb: `Collection / ${names[filter]} (${list.length + (filter === 'all' ? 1 : 0)})`,
+      src: filter === 'bottle' ? 'assets/p/wide-bottles.webp' : 'assets/p/wide-cartons.webp',
+      pos: '0% 50%', mpos: filter === 'bottle' ? '60% 50%' : '100% 50%',
+      alt: filter === 'bottle' ? 'The four NUFORM bottles in a row' : 'The four NUFORM cartons in a row',
+    })}
+    <div class="toolbar">
+      <div class="chips">${Object.keys(names).map(chip).join('')}<a href="#/product/pourer">Pourer</a></div>
+      <div class="toolbar-end">
+        <a class="arrow" href="#/find">Find your flavour</a>
+        <label class="sort">Sort
+          <select data-sort aria-label="Sort products">
+            ${[['featured', 'Featured'], ['low', 'Price, low to high'], ['high', 'Price, high to low']].map(([v, l]) => `<option value="${v}" ${sort === v ? 'selected' : ''}>${l}</option>`).join('')}
+          </select>
+        </label>
+      </div>
+    </div>
+    <section class="shelf flush">${grid.join('')}</section>
+    ${filter === 'box' ? '' : pourerRow()}`;
+  },
+
+  product(id) {
+    const p = byId(id);
+    if (!p) return views.notFound();
+    if (!p.available) return `
+      <section class="pdp">
+        <div class="pdp-media">${p.gallery
+          ? p.gallery.map(([src, alt]) => `<div><img src="${src}" alt="${alt}"></div>`).join('')
+          : `<div>${placard(p)}</div>`}</div>
+        <div class="pdp-info">
+          <div class="pdp-head"><h1>${title(p)}</h1>${heart(p)}</div>
+          <p class="pdp-price">Forthcoming</p>
+          <p class="pdp-meta">${p.sub}</p>
+          <p class="pdp-desc">${p.notes}</p>
+          <button class="btn" type="button" disabled>Not yet available</button>
+          <a class="back" href="#/collection">Back to the collection</a>
+        </div>
+      </section>`;
+    if (p.format === 'pourer') return views.pourer(p);
+    const fl = flavourOf(p), F = FLAVORS.find(x => x.id === fl);
+    const film = { ...FILM(fl, 'pour'), alt: `${F.name}, filmed` };
+    const photos = p.gallery.map(([src, alt]) => ({ src, alt }));
+    // the box page leads with the pack shot and its film; on the bottle page the film closes the set
+    const media = p.format === 'box' ? [photos[0], film, ...photos.slice(1)] : [...photos, film];
+    // what you meet as you scroll: the four things in the bottle, one at a time
+    const parts = [
+      ['The flavour', F.name, `assets/p/ing-${fl}.webp`, FLAVOUR_LINE[fl]],
+      ['The sweetener', 'Monk fruit', 'assets/p/ing-monkfruit.webp', 'Organic monk fruit extract. Clean, intense sweetness with zero sugar.'],
+      ['The base', 'Filtered water', 'assets/p/ing-water.webp', 'Triple-filtered. No thickeners, no gums, no stabilizers.'],
+      ['The balance', 'Citric acid', 'assets/p/ing-citric.webp', 'A touch of natural citric acid keeps the formula fresh and shelf-stable.'],
+    ];
+    return `
+    <section class="stage" style="--tint:${TINT[fl]}">
+      <div class="stage-left">
+      <div class="stage-media" data-shots>
+        ${media.map((m, k) => m.video
+          ? `<div class="shot ${k ? '' : 'on'}"><video src="${m.video}" poster="${m.poster}" muted loop playsinline preload="none"></video></div>`
+          : `<div class="shot ${k ? '' : 'on'}" data-zoom="${m.src}" data-alt="${m.alt}" ${k === 0 && p.anim ? 'data-open-anim' : ''}><img ${pic(m.src, '(max-width: 1000px) 100vw, 56vw')} alt="${m.alt}" ${k ? 'loading="lazy"' : ''}></div>`).join('')}
+        <div class="thumbs">
+          ${media.map((m, k) => `
+            <button type="button" data-shot="${k}" aria-pressed="${!k}" class="${m.video ? 'is-film' : ''}" aria-label="${m.video ? 'Play the film' : 'Show photo ' + (k + 1)}">
+              <img src="${m.video ? m.poster : 'assets/s/' + m.src.split('/').pop()}" alt="" loading="lazy">
+            </button>`).join('')}
+        </div>
+        <p class="stage-hint" aria-hidden="true">Scroll for what is inside</p>
+      </div>
+      ${parts.map(([role, name, src, text], k) => `
+        <figure class="ing">
+          <img ${pic(src, '(max-width: 1000px) 100vw, 56vw')} alt="${name}" loading="lazy">
+          <figcaption>
+            <span class="ing-role"><b class="serif">0${k + 1}</b>${role}</span>
+            <h2 class="display">${name}</h2>
+            <p>${text}</p>
+          </figcaption>
+        </figure>`).join('')}
+      </div>
+      <div class="stage-info">
+        <p class="pdp-crumbs"><a href="#/collection">Shop</a> / <a href="#/collection/${p.format}">${p.format === 'box' ? 'Sachets' : 'Bottles'}</a> / ${p.name}</p>
+        <div class="stage-head"><span class="serif stage-no">No. ${p.no}</span>${heart(p)}</div>
+        <h1 class="display stage-name">${p.name}</h1>
+        <p class="stage-sub">Natural liquid sweetener · ${p.format === 'box' ? '20 single-dose sachets, 10 mL each' : '750 mL bottle, 75 doses'}</p>
+        <p class="stage-note">${p.notes}</p>
+
+        <p class="stage-label">Format</p>
+        <div class="formats">
+          ${['box', 'bottle'].map(f => { const q = sibling(p, { format: f }); return `
+            <a class="format" href="#/product/${q.id}" ${q === p ? 'aria-current="true"' : ''}>
+              <img src="assets/s/${q.image.split('/').pop()}" alt="">
+              <span><b>${f === 'box' ? '20 Sachets' : '750 mL Bottle'}</b><small>${f === 'box' ? 'One dose per sachet' : 'Seventy-five doses'}</small></span>
+              <em>${money(q.price)}</em>
+            </a>`; }).join('')}
+        </div>
+
+        <p class="stage-label">Flavour</p>
+        <div class="swatches">
+          ${FLAVORS.map(f => { const q = sibling(p, { no: f.no }); return `
+            <a class="swatch" href="#/product/${q.id}" ${q === p ? 'aria-current="true"' : ''} style="--sw:${SWATCH[f.id]}"><i></i><span>${f.name}</span></a>`; }).join('')}
+        </div>
+
+        <div class="buy-row">
+          <div class="qty" aria-label="Quantity">
+            <button type="button" data-qty="-1" aria-label="Decrease">−</button>
+            <span data-qty-value>1</span>
+            <button type="button" data-qty="1" aria-label="Increase">+</button>
+          </div>
+          <button class="btn" type="button" data-add="${p.id}" data-use-qty data-main-add data-price="${p.price}">Add to Bag<span data-add-total>&nbsp;— ${money(p.price)}</span></button>
+        </div>
+
+        <p class="stage-ing">${ingredientsOf(p)}</p>
+      </div>
+    </section>
+
+    ${bar('Details', [['Read the formulation', '#/formulation']])}
+    <section class="pd" style="--tint:${TINT[fl]}">
+      <div class="pd-nums">
+        <h2 class="display" data-rv>${rvLines('Four ingredients.', 'Nothing else.')}</h2>
+        <ul class="pd-stats" data-rv>
+          <li><b>0</b><span>Calories</span></li>
+          <li><b>0<small>g</small></b><span>Sugars</span></li>
+          <li><b data-count="4">4</b><span>Ingredients</span></li>
+          <li><b data-count="${p.format === 'box' ? 20 : 75}">${p.format === 'box' ? 20 : 75}</b><span>${p.format === 'box' ? 'Sachets in the box' : 'Doses in the bottle'}</span></li>
+        </ul>
+      </div>
+      <div class="pd-acc">
+        ${[
+          ['Ingredients', `<p>${ingredientsOf(p)}</p>`],
+          ['Nutrition, per 10 mL', `<table class="facts">
+            <tr><td>Calories</td><td>0</td></tr>
+            <tr><td>Fat</td><td>0 g</td></tr>
+            <tr><td>Carbohydrate</td><td>0 g</td></tr>
+            <tr><td>Sugars</td><td>0 g</td></tr>
+            <tr><td>Protein</td><td>0 g</td></tr>
+            <tr><td>Sodium</td><td>0 mg</td></tr>
+          </table>`],
+          ['How to use', `<ol class="pd-steps">${p.use.map((u, i) => `<li><b>0${i + 1}</b><span>${u}</span></li>`).join('')}</ol>`],
+          [p.format === 'box' ? 'In the box' : 'In the bottle', p.format === 'box'
+            ? '<p>Twenty single-dose sachets, 10 mL each. 200 mL in all.</p><p>Carton 225 × 125 × 70 mm. Each sachet 115 × 50 mm.</p>'
+            : '<p>One 750 mL glass bottle. Seventy-five 10 mL doses.</p><p>284 mm tall with the cap, 79 mm across.</p>'],
+          ['Shipping &amp; returns', '<p>Rates and delivery times are calculated at checkout.</p>'],
+        ].map(([t, body], i) => `<details name="pd" ${i ? '' : 'open'}><summary>${t}</summary><div class="pd-body">${body}</div></details>`).join('')}
+      </div>
+    </section>
+
+    ${(P => { const X = pourX(P), fill = X > P.xi ? P.left : P.right; return `
+    <section class="pour" data-pour="${fl}" style="--well:${P.top};--d:${pourDrift(P).toFixed(3)};--X:${X.toFixed(4)};--xi:${P.xi};--hz:${(P.hz * 100).toFixed(1)}%;--wall:${fill[0]};--floor:${fill[1]}">
+      <div class="pour-film">
+        <video src="${FILM(fl, 'glide').video}" poster="${FILM(fl, 'glide').poster}" muted loop playsinline preload="none"></video>
+        <p class="film-cap"><span>${FILM_NAMES[fl + '-glide']}</span><a href="#/still-life">All films</a></p>
+      </div>
+      <div class="pour-still ${X > P.xi ? 'fade-left' : 'fade-right'}">
+        <img src="assets/p/pour-${fl}.webp" srcset="assets/s/pour-${fl}.webp 760w, assets/p/pour-${fl}.webp 2200w" sizes="(max-width: 760px) 210vw, 100vw"
+          alt="A thread of ${p.name} syrup falling into a glass of iced coffee" loading="lazy">
+        <div class="pour-copy">
+          <h2 class="display" data-rv>${rvLines('Then into', 'the cup.')}</h2>
+          <p>One 10 mL dose of ${p.name}, straight into hot or iced coffee.</p>
+          <a class="arrow" href="#/rituals">Four drinks to make</a>
+        </div>
+      </div>
+    </section>`; })(POUR[fl])}
+    ${(d => {
+      const [w, ...rest] = d.name.split(' ');
+      const t = x => p.format === 'box' ? x : x.replace('Tear the sachet, pour and stir', 'Add one 10 mL dose and stir').replace('Tear the sachet and', 'Add one 10 mL dose and').replace('One sachet of', 'One 10 mL dose of');
+      return `
+    ${bar('The drink', [['All four drinks', '#/rituals']])}
+    <section class="fm-row">
+      <div class="about-shot" data-zoom="${d.img}" data-alt="${d.name}"><img ${pic(d.img, '(max-width: 760px) 100vw, 50vw')} alt="${d.name} made with NUFORM No. ${F.no} ${F.name}" loading="lazy"></div>
+      <div class="fm-copy" style="background:${TINT[fl]}">
+        <p class="eyebrow">Make it with No. ${F.no} ${F.name}</p>
+        <h2 class="display drink-name" data-rv>${rvLines(w, rest.join(' '))}</h2>
+        <div class="recipe">
+          <div><p class="eyebrow">You need</p><ul class="need">${d.need.map(n => `<li>${t(n)}</li>`).join('')}</ul></div>
+          <div><p class="eyebrow">Method</p><ol class="method">${d.steps.map(n => `<li>${t(n)}</li>`).join('')}</ol></div>
+        </div>
+      </div>
+    </section>`; })(DRINKS.find(d => d.f === fl))}
+    ${(q => `
+    ${bar('Make it a set')}
+    <section class="fm-row flip">
+      <a class="about-shot" href="#/product/${q.id}"><img ${pic(q.image, '(max-width: 760px) 100vw, 50vw')} alt="NUFORM ${title(q)}" loading="lazy"></a>
+      <div class="fm-copy">
+        <h2 class="serif">${title(q)}</h2>
+        <p>The same ${p.name} formula, ${q.format === 'bottle' ? 'in the 750 mL countertop bottle: seventy-five doses for the home coffee bar.' : 'as twenty single-dose sachets: one for every cup, wherever you take it.'}</p>
+        <p class="muted">${q.sub} · ${money(q.price)}</p>
+        <div class="quiz-actions">
+          <button class="btn" type="button" data-add="${q.id}">Add to Bag</button>
+          <a class="btn-outline" href="#/product/${q.id}">View Item</a>
+        </div>
+      </div>
+    </section>`)(sibling(p, { format: p.format === 'box' ? 'bottle' : 'box' }))}
+    ${p.format === 'bottle' ? pourerRow() : ''}
+    <div class="buybar" data-buybar>
+      <img src="assets/s/${p.image.split('/').pop()}" alt="">
+      <div><strong>${title(p)}</strong><span class="muted">${p.sub}</span></div>
+      <span class="buybar-price">${money(p.price)}</span>
+      <button class="btn" type="button" data-add="${p.id}">Add to Bag</button>
+    </div>
+    <section class="related">
+      <h2 class="serif">More from the Collection</h2>
+      <div class="shelf flush">${[...PRODUCTS.filter(q => q.format === p.format && q !== p), sibling(p, { format: p.format === 'box' ? 'bottle' : 'box' })].map(card).join('')}</div>
+    </section>`;
+  },
+
+  pourer(p) {
+    const shots = p.gallery.map(([src, alt]) => ({ src, alt }));
+    return `
+    <section class="stage stage-solo" style="--tint:${TINT.pourer}">
+      <div class="stage-left">
+      <div class="stage-media" data-shots>
+        ${shots.map((m, k) => `<div class="shot ${k ? '' : 'on'}" data-zoom="${m.src}" data-alt="${m.alt}"><img ${pic(m.src, '(max-width: 1000px) 100vw, 56vw')} alt="${m.alt}" ${k ? 'loading="lazy"' : ''}></div>`).join('')}
+        <div class="thumbs">
+          ${shots.map((m, k) => `
+            <button type="button" data-shot="${k}" aria-pressed="${!k}" aria-label="Show photo ${k + 1}">
+              <img src="assets/s/${m.src.split('/').pop()}" alt="" loading="lazy">
+            </button>`).join('')}
+        </div>
+      </div>
+      </div>
+      <div class="stage-info">
+        <p class="pdp-crumbs"><a href="#/collection">Shop</a> / <a href="#/collection/bottle">Bottles</a> / Pourer</p>
+        <div class="stage-head"><span class="serif stage-no">The Reusable</span>${heart(p)}</div>
+        <h1 class="display stage-name">Speed<br>Pourer</h1>
+        <p class="stage-sub">Food-grade stainless steel with weighted flap · For No. 01 – No. 04 glass bottles</p>
+        <p class="stage-note">${p.notes}</p>
+        <ul class="feats">
+          ${POURER_FEATS.map(([t, d]) => `<li><b>${t}</b><span>${d}</span></li>`).join('')}
+        </ul>
+        <div class="buy-row">
+          <div class="qty" aria-label="Quantity">
+            <button type="button" data-qty="-1" aria-label="Decrease">−</button>
+            <span data-qty-value>1</span>
+            <button type="button" data-qty="1" aria-label="Increase">+</button>
+          </div>
+          <button class="btn" type="button" data-add="${p.id}" data-use-qty data-main-add data-price="${p.price}">Add to Bag<span data-add-total>&nbsp;— ${money(p.price)}</span></button>
+        </div>
+        <p class="stage-ing">Fits the 750 mL bottle in all four flavours. The bottle is sold separately.</p>
+      </div>
+    </section>
+
+    ${bar('Details', [['Shop bottles', '#/collection/bottle']])}
+    <section class="pd" style="--tint:${TINT.pourer}">
+      <div class="pd-nums">
+        <h2 class="display" data-rv>${rvLines('Steel and silicone.', 'Nothing else.')}</h2>
+        <ul class="pd-stats" data-rv>
+          <li><b data-count="105">105<small>mm</small></b><span>Tall</span></li>
+          <li><b data-count="28">28<small>mm</small></b><span>Across the seal</span></li>
+          <li><b data-count="313">313<small>mm</small></b><span>Bottle with the pourer in</span></li>
+          <li><b data-count="4">4</b><span>Flavours it fits</span></li>
+        </ul>
+      </div>
+      <div class="pd-acc">
+        ${[
+          ['What it does', `<ol class="pd-steps">${POURER_FEATS.map(([t, d], i) => `<li><b>0${i + 1}</b><span>${t}. ${d}</span></li>`).join('')}</ol>`],
+          ['Materials', `<table class="facts">
+            <tr><td>Spout and tube</td><td>Stainless steel</td></tr>
+            <tr><td>Flap</td><td>Self-closing, weighted</td></tr>
+            <tr><td>Seal</td><td>Food-grade silicone</td></tr>
+          </table>`],
+          ['Fit', '<p>Made for the NUFORM 750 mL glass bottle, No. 01 to No. 04.</p><p>With the pourer in, the bottle stands 313 mm tall.</p>'],
+          ['How to use', `<ol class="pd-steps">${p.use.map((u, i) => `<li><b>0${i + 1}</b><span>${u}</span></li>`).join('')}</ol>`],
+          ['In the box', '<p>One reusable speed pourer.</p><p>Pourer 105 mm tall, 28 mm across the seal. Box 125 × 50 × 30 mm, matte uncoated board.</p>'],
+          ['Shipping &amp; returns', '<p>Rates and delivery times are calculated at checkout.</p>'],
+        ].map(([t, body], i) => `<details name="pd" ${i ? '' : 'open'}><summary>${t}</summary><div class="pd-body">${body}</div></details>`).join('')}
+      </div>
+    </section>
+
+    ${bar('On the bottle', [['Shop bottles', '#/collection/bottle']])}
+    <section class="fm-row">
+      <div class="about-shot" data-zoom="${shots[2].src}" data-alt="${shots[2].alt}"><img ${pic(shots[2].src, '(max-width: 760px) 100vw, 50vw')} alt="${shots[2].alt}" loading="lazy"></div>
+      <div class="fm-copy" style="background:${TINT.pourer}">
+        <p class="eyebrow">In place of the cap</p>
+        <h2 class="display drink-name" data-rv>${rvLines('Tip.', 'Pour.', 'Set down.')}</h2>
+        <p>The pourer takes the place of the screw cap on any of the four 750 mL bottles. Tip the bottle to pour. The weighted flap closes again when you set it down.</p>
+        <p class="muted">750 mL bottles · ${money(PRICES.bottle)}</p>
+      </div>
+    </section>
+
+    ${bar('Pair it with a bottle', [['All bottles', '#/collection/bottle']])}
+    <section class="shelf flush">${PRODUCTS.filter(q => q.format === 'bottle').map(card).join('')}</section>
+    <div class="buybar" data-buybar>
+      <img src="assets/s/${p.image.split('/').pop()}" alt="">
+      <div><strong>${title(p)}</strong><span class="muted">${p.sub}</span></div>
+      <span class="buybar-price">${money(p.price)}</span>
+      <button class="btn" type="button" data-add="${p.id}">Add to Bag</button>
+    </div>`;
+  },
+
+  formulation() {
+    const facts = [['0', 'Calories'], ['0 g', 'Sugars'], ['0 g', 'Carbohydrate'], ['10 mL', 'Per dose']];
+    const pack = (p, label) => `
+      <a class="fm-pack" href="#/product/${p.id}">
+        <img src="assets/s/${p.image.split('/').pop()}" alt="" loading="lazy">
+        <span>${label}<br><span class="muted">${money(p.price)}</span></span>
+      </a>`;
+    return `
+    ${banner({ title: ['Pure', 'Formulation'], sub: 'Four ingredients, nothing artificial. The same clean base sits under every flavour.',
+      crumb: 'Formulation', src: 'assets/p/wide-ingredients.webp', pos: '50% 50%', mpos: '68% 50%', side: 'top',
+      alt: 'Monk fruit, vanilla pods, coconut, pistachios and caramel laid out on a travertine ledge' })}
+    <section class="fm-row">
+      <div class="fm-art"><img src="assets/formulation.webp" width="1600" height="1166"
+        alt="A NUFORM sachet standing between two vanilla pods and half a cracked coconut"></div>
+      <div class="fm-copy">
+        <h2 class="serif">Pure Formulation</h2>
+        <p>The foundation of NUFORM is absolute transparency. We have stripped away the artificial fillers, synthetic syrups and high-fructose corn syrup to leave only what matters: pristine, natural flavor. Zero compromise.</p>
+        <nav class="arrow-list" aria-label="Flavours">
+          ${FLAVORS.map(f => `<button type="button" class="arrow" data-jump="fm-${f.id}">No. ${f.no} ${f.name}</button>`).join('')}
+        </nav>
+      </div>
+    </section>
+
+    ${bar('Ingredients &amp; Specifications')}
+    ${specRow()}
+    <section class="claims serif"><span>No Artificial Additives</span><span>Zero Glycemic Impact</span><span>100% Natural Origin</span></section>
+
+    ${FLAVORS.map((f, i) => `
+      ${bar(`No. ${f.no} ${f.name}`, [['20 Sachets', `#/product/${f.id}`], ['750 mL Bottle', `#/product/${f.id}-bottle`]], `fm-${f.id}`)}
+      <section class="fm-row ${i % 2 ? '' : 'flip'}">
+        <div class="fm-art" style="background:${TINT[f.id]}"><img src="assets/f/${f.id}.webp" alt="A NUFORM No. ${f.no} ${f.name} sachet with its ingredient" loading="lazy"></div>
+        <div class="fm-copy">
+          <span class="serif fm-num">No. ${f.no}</span>
+          <h3>${f.name}</h3>
+          <p>${f.notes}</p>
+          <table class="facts">
+            <tr><td>Sweetener</td><td>Organic monk fruit extract</td></tr>
+            <tr><td>Base</td><td>Triple-filtered water</td></tr>
+            <tr><td>Extract</td><td>${EXTRACT[f.id][0].toUpperCase() + EXTRACT[f.id].slice(1)}</td></tr>
+            <tr><td>pH balance</td><td>Citric acid</td></tr>
+            <tr><td>Per 10 mL dose</td><td>0 calories, 0 g sugars</td></tr>
+          </table>
+          <div class="fm-buy">${pack(byId(f.id), '20 Sachets')}${pack(byId(f.id + '-bottle'), '750 mL Bottle')}</div>
+        </div>
+      </section>`).join('')}
+
+    ${bar('Per 10 mL dose, every flavour')}
+    <section class="fm-facts">${facts.map(([n, l]) => `<div class="fm-fact"><b>${n}</b><span>${l}</span></div>`).join('')}</section>
+    <section class="empty">
+      <h2 class="serif" style="font-size:22px">Four flavours, one formula</h2>
+      <a class="btn-outline" href="#/collection">View the Collection</a>
+    </section>`;
+  },
+
+  about() {
+    const nums = [['4', 'Flavours'], ['10 mL', 'Per dose'], ['20', 'Sachets in a box'], ['75', 'Doses in a bottle']];
+    return `
+    ${banner({ title: ['About'], sub: 'Redefining the daily ritual.', crumb: 'About', src: 'assets/niche.webp', pos: '30% 50%', side: 'right',
+      alt: 'NUFORM No. 02 Coconut carton standing in an arched plaster niche' })}
+    <section class="statement">
+      <h2 class="display" data-rv>${rvLines('Out of the', 'baking aisle.', 'Onto the', 'coffee bar.')}</h2>
+      <p class="statement-sub" data-rv>NUFORM takes the single-use sweetener out of the baking aisle and puts it beside the espresso machine, where it is used.</p>
+    </section>
+    <section class="fm-row">
+      <div class="about-shot" data-zoom="assets/plinth.webp" data-alt="NUFORM No. 02 Coconut carton on a travertine plinth"><img ${pic('assets/plinth.webp', '(max-width: 760px) 100vw, 50vw')} alt="NUFORM No. 02 Coconut carton on a travertine plinth beside an opened coconut"></div>
+      <div class="fm-copy">
+        <h2 class="serif">The object</h2>
+        <p>Every 10 mL sachet is treated as a specimen. Every 20-packet box is a countertop monolith. The vessel stays quiet and matte. The ingredient carries the drama.</p>
+        <a class="arrow" href="#/still-life">See the still life</a>
+      </div>
+    </section>
+    ${bar('In numbers')}
+    <section class="fm-facts">${nums.map(([n, l]) => `<div class="fm-fact"><b>${n}</b><span>${l}</span></div>`).join('')}</section>
+    <section class="fm-row flip">
+      <div class="about-shot" data-zoom="assets/p/vanilla-bottle-bar.webp" data-alt="NUFORM Vanilla bottle on a home coffee bar"><img ${pic('assets/p/vanilla-bottle-bar.webp', '(max-width: 760px) 100vw, 50vw')} alt="NUFORM Vanilla bottle on a home coffee bar" loading="lazy"></div>
+      <div class="fm-copy">
+        <h2 class="serif">The formula</h2>
+        <p>Four flavours. One box each. No variety packs. Clean, natural formulation is the baseline, not the headline.</p>
+        <a class="arrow" href="#/formulation">Read the formulation</a>
+      </div>
+    </section>
+    <a class="cta-band" href="#/collection">
+      <span class="display">The collection</span>
+      <span class="arrow">Four flavours, two formats</span>
+    </a>`;
+  },
+
+  rituals() {
+    return `
+    ${banner({ title: ['Rituals'], sub: 'Four drinks, one for each flavour. Serving suggestions, not rules.', crumb: 'Rituals',
+      src: 'assets/p/vanilla-bottle-wide.webp', alt: 'NUFORM No. 01 Vanilla bottle on a sunlit plaster ledge' })}
+    ${DRINKS.map((d, i) => { const f = FLAVORS.find(x => x.id === d.f); return `
+      ${bar(`No. ${f.no} ${f.name}`, [['20 Sachets', `#/product/${f.id}`], ['750 mL Bottle', `#/product/${f.id}-bottle`]])}
+      <section class="fm-row ${i % 2 ? 'flip' : ''}">
+        <div class="about-shot" data-zoom="${d.img}" data-alt="${d.name}"><img ${pic(d.img, '(max-width: 760px) 100vw, 50vw')} alt="${d.name} made with NUFORM No. ${f.no} ${f.name}" ${i ? 'loading="lazy"' : ''}></div>
+        <div class="fm-copy" style="background:${TINT[f.id]}">
+          <span class="serif fm-num" style="color:rgba(20,20,20,.28)">0${i + 1}</span>
+          <h3>${d.name}</h3>
+          <div class="recipe">
+            <div><p class="eyebrow">You need</p><ul class="need">${d.need.map(n => `<li>${n}</li>`).join('')}</ul></div>
+            <div><p class="eyebrow">Method</p><ol class="method">${d.steps.map(n => `<li>${n}</li>`).join('')}</ol></div>
+          </div>
+          <div class="quiz-actions">
+            <button class="btn" type="button" data-add="${f.id}">Add the sachets</button>
+            <a class="btn-outline" href="#/product/${f.id}">View Item</a>
+          </div>
+        </div>
+      </section>`; }).join('')}
+    <a class="cta-band" href="#/find">
+      <span class="display">Find your flavour</span>
+      <span class="arrow">Two questions</span>
+    </a>`;
+  },
+
+  cafes() {
+    const cells = [
+      ['Behind the bar', 'The 750 mL bottle holds seventy-five 10 mL doses. One measure per drink, the same every time.'],
+      ['On the table', 'Single-dose sachets for the table or the takeaway bag. Nothing to pump, nothing to refill.'],
+      ['Four flavours', 'Vanilla, Coconut, Pistachio and Caramel, on the same clean four-ingredient base.'],
+    ];
+    const field = (label, name, type = 'text', auto = '') =>
+      `<label class="field"><span>${label}</span><input type="${type}" name="${name}" autocomplete="${auto}"></label>`;
+    return `
+    ${banner({ title: ['Cafés'], sub: 'NUFORM for the bar and the table.', crumb: 'Cafés', src: 'assets/p/wide-cafe.webp', side: 'mid',
+      mpos: '100% 50%', alt: 'The four NUFORM bottles in a row on a terrazzo café counter' })}
+    <section class="statement">
+      <h2 class="display" data-rv>${rvLines('The bottle', 'for the bar.', 'The sachet', 'for the table.')}</h2>
+      <p class="statement-sub" data-rv>A natural liquid sweetener made for the coffee bar: it dissolves straight into hot or iced drinks, in one measured dose.</p>
+    </section>
+    ${bar('How cafés use it')}
+    <section class="specs three">
+      ${cells.map(([h, b], i) => `<article class="spec"><b>0${i + 1}</b><h3>${h}</h3><p>${b}</p></article>`).join('')}
+    </section>
+    ${bar('Stock NUFORM', [['See the bottles', '#/collection/bottle']])}
+    <section class="fm-row">
+      <div class="about-shot" data-zoom="assets/p/vanilla-bottle-cafe.webp" data-alt="NUFORM Vanilla bottle on a café counter"><img ${pic('assets/p/vanilla-bottle-cafe.webp', '(max-width: 760px) 100vw, 50vw')} alt="NUFORM No. 01 Vanilla bottle on a café counter" loading="lazy"></div>
+      <div class="fm-copy">
+        <h2 class="serif">Enquire</h2>
+        <p>Tell us about your café and we will come back to you.</p>
+        <form class="enquiry" data-enquiry novalidate>
+          ${field('Café name', 'cafe', 'text', 'organization')}
+          <div class="field-row">${field('Your name', 'name', 'text', 'name')}${field('City', 'city', 'text', 'address-level2')}</div>
+          ${field('Email', 'email', 'email', 'email')}
+          <label class="field"><span>Message</span><textarea name="message" rows="4"></textarea></label>
+          <button class="btn" type="submit">Send enquiry</button>
+          <p class="form-note" data-enquiry-note hidden>Enquiries are not connected yet. Nothing was sent.</p>
+        </form>
+      </div>
+    </section>`;
+  },
+
+  'still-life'() {
+    const P = 'assets/p/';
+    const figs = [
+      [P + 'coconut-box-wide.webp', 'Coconut carton on a plaster ledge', 'No. 02, late afternoon', true],
+      [P + 'caramel-box-lacquer.webp', 'Caramel carton on a dark lacquer stage', 'No. 04, lacquer'],
+      [P + 'coconut-box-snow.webp', 'Coconut carton in falling coconut flakes', 'No. 02, snowfall'],
+      [P + 'pistachio-bottle-cove.webp', 'Pistachio bottle in a green cove', 'No. 03, green cove'],
+      [P + 'vanilla-bottle-row.webp', 'A row of seven Vanilla bottles', 'No. 01, procession'],
+      [P + 'pistachio-bottle-wide.webp', 'Pistachio bottle on a plaster ledge', 'No. 03, late afternoon', true],
+      [P + 'caramel-bottle-bar.webp', 'Caramel bottle on a home coffee bar', 'No. 04, coffee bar'],
+      [P + 'vanilla-box-flat.webp', 'Vanilla carton and sachets on linen', 'No. 01, flat lay'],
+      ['assets/plinth.webp', 'Coconut carton on a travertine plinth', 'No. 02, plinth study'],
+      [P + 'pistachio-box-studio.webp', 'Pistachio carton on stone', 'No. 03, studio'],
+      [P + 'caramel-bottle-wide.webp', 'Caramel bottle on a plaster ledge', 'No. 04, late afternoon', true],
+      [P + 'coconut-bottle-stone.webp', 'Coconut bottle on limestone', 'No. 02, limestone'],
+      [P + 'vanilla-bottle-cafe.webp', 'Vanilla bottle on a cafe counter', 'No. 01, cafe counter'],
+    ];
+
+    return `
+    ${banner({ title: ['Still Life'], sub: 'Visual archive 01. Four flavours, photographed and filmed.', crumb: 'Still Life',
+      ...FILM('pistachio', 'glide') })}
+    ${bar('Films', [['Photographs', '#/still-life']])}
+    <section class="films">
+      ${Object.keys(FILM_NAMES).map(k => `
+        <figure>
+          <video src="assets/video/${k}.mp4?v=4" poster="assets/video/${k}.jpg" muted loop playsinline preload="none"></video>
+          <figcaption class="tile-pad">${FILM_NAMES[k]}</figcaption>
+        </figure>`).join('')}
+    </section>
+    ${bar('Photographs')}
+    <section class="shelf flush">
+      ${figs.map(([src, alt, cap, wide]) => `
+        <figure class="card ${wide ? 'span-2' : ''}">
+          <div class="tile-media" data-zoom="${src}" data-alt="${alt}"><img ${pic(src, wide ? WIDE_SIZES : CARD_SIZES)} alt="${alt}" loading="lazy"></div>
+          <figcaption class="tile-pad">${cap}</figcaption>
+        </figure>`).join('')}
+    </section>`;
+  },
+
+  find() {
+    const step = !quiz.cup ? 'cup' : !quiz.pace ? 'pace' : null;
+    if (step) {
+      const [l1, l2, opts] = QUIZ[step];
+      return `
+      <section class="quiz">
+        <p class="quiz-count">Find your flavour — ${step === 'cup' ? 1 : 2} / 2</p>
+        <h1 class="display" data-rv>${rvLines(l1, l2)}</h1>
+        <div class="quiz-opts">
+          ${opts.map(([label, v], i) => `
+            <button type="button" data-quiz="${step}:${v}" ${step === 'cup' ? `style="--tint:${TINT[v]}"` : ''}><small>0${i + 1}</small>${label}</button>`).join('')}
+        </div>
+        ${step === 'cup' ? '<a class="link" href="#/search">Search instead</a>' : '<button type="button" class="link" data-quiz-reset>Start again</button>'}
+      </section>`;
+    }
+    const f = FLAVORS.find(x => x.id === quiz.cup);
+    const p = byId(quiz.pace === 'box' ? f.id : f.id + '-bottle');
+    return `
+    <section class="quiz-result" style="background:${TINT[f.id]}">
+      <div class="quiz-art" data-v3d data-zoom="1.35" data-p="${quiz.pace === 'box' ? 'carton' : 'bottle'}" data-f="${f.id}" style="--set:${SET[f.id]}">
+        <img src="assets/f/${f.id}.webp" alt="NUFORM No. ${f.no} ${f.name} sachet with its ingredient">
+        <div class="v3d-frame" data-v3d-frame></div>
+      </div>
+      <div class="quiz-copy">
+        <p class="quiz-count">Your flavour</p>
+        <h1 class="display" data-rv>${rvLines('No. ' + f.no, f.name)}</h1>
+        <p>${f.notes}</p>
+        <p class="quiz-pick">${quiz.pace === 'box' ? 'In sachets: twenty single doses in a box.' : 'In the bottle: 750 mL, seventy-five doses.'} ${money(p.price)}</p>
+        <div class="quiz-actions">
+          <button class="btn" type="button" data-add="${p.id}">Add to Bag</button>
+          <a class="btn-outline" href="#/product/${p.id}">View Item</a>
+        </div>
+        <button type="button" class="link" data-quiz-reset>Start again</button>
+      </div>
+    </section>`;
+  },
+
+  wishlist() {
+    const list = PRODUCTS.filter(p => wish.has(p.id));
+    return `
+    ${pageHead('Wishlist', list.length ? 'The pieces you have saved.' : 'Nothing saved yet. Tap the heart on any product to keep it here.')}
+    ${list.length
+      ? `<section class="shelf flush">${list.map(card).join('')}</section>`
+      : `<section class="empty" style="padding-top:0"><a class="btn-outline" href="#/collection">View the Collection</a></section>`}`;
+  },
+
+  search() {
+    return `
+    <section class="search">
+      <label class="search-row">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.500 15.500L21 21"/></svg>
+        <input type="search" data-search-input placeholder="Find your flavour" autocomplete="off" aria-label="Search products">
+      </label>
+      <p class="crumbs" data-search-count></p>
+    </section>
+    <section class="shelf flush" data-search-results></section>`;
+  },
+
+  checkout() {
+    const lines = cart.lines();
+    if (!lines.length) return `
+      <section class="empty">
+        <h1 class="serif">Your bag is empty</h1>
+        <a class="btn-outline" href="#/collection">View the Collection</a>
+      </section>`;
+    const field = (label, name, type = 'text', auto = '') =>
+      `<label class="field"><span>${label}</span><input type="${type}" name="${name}" autocomplete="${auto}"></label>`;
+    return `
+    ${pageHead('Checkout', 'Review your bag and enter your delivery details.')}
+    <section class="checkout">
+      <form class="checkout-form" data-checkout novalidate>
+        <fieldset>
+          <legend>Contact</legend>
+          ${field('Email', 'email', 'email', 'email')}
+        </fieldset>
+        <fieldset>
+          <legend>Delivery method</legend>
+          <div>
+            <label class="radio"><span><input type="radio" name="delivery" checked>Standard</span><span class="muted">Calculated at next step</span></label>
+            <label class="radio"><span><input type="radio" name="delivery">Express</span><span class="muted">Calculated at next step</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Shipping address</legend>
+          <div class="field-row">${field('First name', 'given', 'text', 'given-name')}${field('Last name', 'family', 'text', 'family-name')}</div>
+          ${field('Address', 'address', 'text', 'address-line1')}
+          <div class="field-row">${field('City', 'city', 'text', 'address-level2')}${field('Postal code', 'postal', 'text', 'postal-code')}</div>
+          <div class="field-row">${field('Province / State', 'region', 'text', 'address-level1')}${field('Country', 'country', 'text', 'country-name')}</div>
+        </fieldset>
+      </form>
+      <aside class="summary">
+        <h2>Order summary</h2>
+        <div>${lines.map(l => lineHTML(l, false)).join('')}</div>
+        <div class="total-row"><span>Subtotal</span><span>${money(cart.subtotal())}</span></div>
+        <div class="total-row muted"><span>Shipping</span><span>Calculated at next step</span></div>
+        <div class="total-row grand"><span>Total</span><span>${money(cart.subtotal())}</span></div>
+        <button class="btn" type="button" data-pay>Proceed to Payment</button>
+        <p class="form-note" data-pay-note hidden>Payment is not connected yet. No order was placed.</p>
+      </aside>
+    </section>`;
+  },
+
+  notFound() {
+    return `
+    <section class="empty">
+      <h1 class="serif">Not found</h1>
+      <a class="btn-outline" href="#/">Return Home</a>
+    </section>`;
+  },
+};
+
+// ---------- Hover animation: the carton opening, frame by frame ----------
+const ANIM = { frames: 32, fps: 7, path: n => `assets/open/${String(n).padStart(2, '0')}.png?v=5` };
+let animCache = null;
+const loadFrames = () => animCache || (animCache = Promise.all(
+  Array.from({ length: ANIM.frames }, (_, i) => new Promise(res => {
+    const im = new Image();
+    im.onload = im.onerror = () => res(im);
+    im.src = ANIM.path(i + 1);
+  }))));
+
+function initAnim() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const canHover = matchMedia('(hover: hover)').matches;
+  $$('[data-open-anim]').forEach(el => {
+    const img = document.createElement('img');
+    img.className = 'anim-frame';
+    img.alt = '';
+    img.setAttribute('aria-hidden', 'true');
+    el.appendChild(img);
+    let frame = 0, dir = 0, timer = null, ready = false;
+
+    const show = () => { img.src = ANIM.path(frame + 1); };
+    const stop = () => { clearInterval(timer); timer = null; };
+    const tick = () => {
+      frame += dir;
+      if (frame >= ANIM.frames - 1) { frame = ANIM.frames - 1; stop(); }
+      if (frame <= 0) { frame = 0; stop(); el.classList.remove('is-playing'); }
+      show();
+    };
+    const play = async d => {
+      dir = d;
+      if (!ready) { await loadFrames(); ready = true; if (dir !== d) return; }
+      if (d > 0) { show(); el.classList.add('is-playing'); }
+      stop();
+      // forward at the slow, stepped rate; rewind three times faster
+      timer = setInterval(tick, 1000 / (d > 0 ? ANIM.fps : ANIM.fps * 3));
+    };
+
+    if (canHover) {
+      el.addEventListener('mouseenter', () => play(1));
+      el.addEventListener('mouseleave', () => play(-1));
+    } else {
+      // touch: play once when the product scrolls into view
+      new IntersectionObserver((entries, obs) => {
+        if (entries[0].isIntersecting) { play(1); obs.disconnect(); }
+      }, { threshold: 0.7 }).observe(el);
+    }
+  });
+}
+
+// ---------- Search ----------
+function runSearch() {
+  const box = $('[data-search-results]');
+  if (!box) return;
+  const words = $('[data-search-input]').value.toLowerCase().split(/\s+/).filter(Boolean);
+  const hay = p => `${p.title} ${p.name} ${p.no} ${p.notes} ${p.sub} ${{ box: 'sachets sachet box packets carton', bottle: 'bottle bottles', pourer: 'pourer spout accessory steel' }[p.format]}`.toLowerCase();
+  const list = PRODUCTS.filter(p => words.every(w => hay(p).includes(w)));
+  box.innerHTML = list.map(card).join('');
+  $('[data-search-count]').textContent = list.length
+    ? `${words.length ? 'Results' : 'All products'} (${list.length})`
+    : 'Nothing matches. Try a flavour, "sachets", "bottle" or "pourer".';
+  initAnim(); initReveal();
+}
+
+// ---------- Scroll reveal ----------
+// Things fade up as they enter the screen. Measured directly on scroll so nothing can be left hidden.
+const REVEAL = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (REVEAL) document.documentElement.classList.add('reveal-on');
+function reveal() {
+  $$('.shelf > *:not(.in), [data-rv]:not(.in)').forEach(el => {
+    if (el.getBoundingClientRect().top < innerHeight * 0.94) { el.classList.add('in'); $$('[data-count]', el).forEach(countUp); }
+  });
+}
+function countUp(b) {
+  const to = +b.dataset.count, t0 = performance.now(), dur = 700 + to * 14;
+  if (!to || b.dataset.counted) return;
+  b.dataset.counted = 1;
+  const step = now => {
+    const k = Math.min(1, (now - t0) / dur);
+    b.firstChild.nodeValue = Math.round(to * (1 - Math.pow(1 - k, 3)));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  step(t0);
+}
+function initReveal() {
+  if (!REVEAL) return;
+  requestAnimationFrame(reveal);
+  setTimeout(reveal, 250);
+}
+
+// ---------- Oversized wordmark on the home hero, handing over to the header on scroll ----------
+function updateTop() {
+  const home = !location.hash.replace(/^#\/?/, '');
+  document.body.classList.toggle('is-home', home);
+  document.body.classList.toggle('home-top', home && scrollY < 90);
+}
+
+// ---------- Films below the fold only play while they are on screen ----------
+function syncVideos() {
+  if (!REVEAL) return;
+  $$('#app video').forEach(v => {
+    if (v.closest('.hero') || v.closest('.shot:not(.on)')) return;
+    const r = v.getBoundingClientRect();
+    const on = r.bottom > 0 && r.top < innerHeight;
+    if (on && v.paused) v.play().catch(() => {}); else if (!on && !v.paused) v.pause();
+  });
+}
+
+// ---------- 3D viewer: the engine (about 2 MB) is only fetched when a viewer is about to scroll into view ----------
+const v3dWin = sec => { const f = $('iframe', sec); return f && f.contentWindow && f.contentWindow.nuform ? f.contentWindow : null; };
+function mountV3d(sec) {
+  if ($('iframe', sec)) return;
+  const f = document.createElement('iframe');
+  f.title = 'NUFORM packaging in 3D. Drag to turn it.';
+  f.src = `3d/?p=${sec.dataset.p}&f=${sec.dataset.f}&bg=${setCol(sec.dataset.p, sec.dataset.f).slice(1)}${REVEAL ? '' : '&spin=0'}${sec.dataset.zoom ? '&zoom=' + sec.dataset.zoom : ''}&v=4`;
+  $('[data-v3d-frame]', sec).appendChild(f);
+}
+// fetch the engine ahead of need, once, at low priority
+let warmed = false;
+function warm3d() {
+  if (warmed) return;
+  warmed = true;
+  ['3d/nuform3d.js?v=2', '3d/art.js?v=2', '3d/fonts.css?v=2'].forEach(h => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = h; document.head.appendChild(l); });
+}
+// 3D quick look: any product, full screen, from its card
+const look = $('[data-look-panel]');
+function openLook(id) {
+  const p = byId(id);
+  if (!p) return;
+  const kind = KIND[p.format], fl = kind === 'pourer' ? 'vanilla' : flavourOf(p);
+  look.style.setProperty('--set', setCol(kind, fl));
+  look.innerHTML = `
+    <div class="look-top">
+      <p><strong>${title(p)}</strong><span class="muted">${p.sub}</span></p>
+      <button type="button" class="arrow" data-look-close>Close</button>
+    </div>
+    ${viewer3d({ fl, kind })}
+    <div class="look-buy">
+      <span class="look-price">${money(p.price)}</span>
+      <a class="btn-outline" href="#/product/${p.id}">View Item</a>
+      <button class="btn" type="button" data-add="${p.id}">Add to Bag</button>
+    </div>`;
+  look.hidden = false;
+  document.body.classList.add('locked');
+  initV3d();
+  $('[data-look-close]', look).focus();
+}
+function closeLook() {
+  if (look.hidden) return;
+  look.hidden = true;
+  look.innerHTML = '';
+  if (welcome.hidden && menu.hidden) document.body.classList.remove('locked');
+}
+function initV3d() {
+  $$('[data-v3d]').forEach(sec => {
+    if ($('iframe', sec)) return;
+    const r = sec.getBoundingClientRect();
+    if (r.top < innerHeight + 700 && r.bottom > -700) mountV3d(sec);
+  });
+}
+document.addEventListener('pointerover', e => { if (e.target.closest && e.target.closest('.look-btn, .is-3d')) warm3d(); });
+addEventListener('message', e => {
+  if (e.origin !== location.origin || !e.data || !e.data.nuform3d) return;
+  const sec = $$('[data-v3d]').find(x => { const f = $('iframe', x); return f && f.contentWindow === e.source; });
+  if (!sec) return;
+  if (e.data.type === 'ready') {
+    sec.classList.add('ready');
+    // a choice made while the engine was still loading
+    const w = v3dWin(sec);
+    if (w && (sec.dataset.p !== e.data.product || sec.dataset.f !== e.data.flavour)) { w.pick(sec.dataset.p, sec.dataset.f); w.tint(setCol(sec.dataset.p, sec.dataset.f)); }
+  }
+  if (e.data.type === 'touched') sec.classList.add('touched');
+  if (e.data.type === 'error') { const l = $('[data-v3d-load]', sec); if (l) l.textContent = '3D is not available on this device'; sec.classList.add('failed'); }
+});
+function v3dClick(t) {
+  const sec = t.closest('[data-v3d]'), w = v3dWin(sec);
+  const press = (sel, on) => $$(sel, sec).forEach(b => b.setAttribute('aria-pressed', on(b)));
+  if (t.dataset.v3dView) {
+    press('[data-v3d-view]', b => b === t);
+    if (w) w.view(t.dataset.v3dView);
+    return;
+  }
+  if (t.hasAttribute('data-v3d-dims')) {
+    const on = t.getAttribute('aria-pressed') !== 'true';
+    t.setAttribute('aria-pressed', on);
+    if (w) w.nuform.setDims(on);
+    return;
+  }
+  if (t.dataset.v3dFlav) sec.dataset.f = t.dataset.v3dFlav;
+  if (t.dataset.v3dProd) sec.dataset.p = t.dataset.v3dProd;
+  press('[data-v3d-flav]', b => b.dataset.v3dFlav === sec.dataset.f);
+  press('[data-v3d-prod]', b => b.dataset.v3dProd === sec.dataset.p);
+  sec.style.setProperty('--set', setCol(sec.dataset.p, sec.dataset.f));
+  const link = $('[data-v3d-link]', sec);
+  if (link) link.href = sec.dataset.p === 'pourer' ? '#/product/pourer' : `#/product/${sec.dataset.f}${sec.dataset.p === 'bottle' ? '-bottle' : ''}`;
+  mountV3d(sec);
+  if (w) { w.pick(sec.dataset.p, sec.dataset.f); w.tint(setCol(sec.dataset.p, sec.dataset.f)); }
+}
+
+// ---------- Hero films: fill the screen with the carton dead centre ----------
+function fitHero() {
+  const hero = $('[data-hero]');
+  if (!hero) return;
+  const cw = hero.clientWidth, ch = hero.clientHeight, a = 16 / 9, cover = Math.max(cw, ch * a);
+  $$('.slide', hero).forEach((el, i) => {
+    const v = $('video', el), c = CARTON_X[HERO[i].id] || .5;
+    const need = cw / (2 * Math.min(c, 1 - c));                 // how wide the film must be for the carton to reach the centre
+    const w = Math.min(Math.max(cover, need), cover * 1.28), h = w / a;
+    // the wordmark is centred on the window, scrollbar included, so the carton aims for the same line
+    const mid = cw / 2 + (innerWidth - document.documentElement.clientWidth) / 2;
+    const left = Math.min(0, Math.max(cw - w, mid - c * w));
+    Object.assign(v.style, { width: w + 'px', height: h + 'px', left: left + 'px', top: (ch - h) / 2 + 'px' });
+  });
+}
+addEventListener('resize', fitHero);
+
+// ---------- Product page: the syrup thread leaves the film and falls into a glass of coffee ----------
+let pourRaf = 0;
+function updatePour() {
+  const sec = $('[data-pour]');
+  if (!sec) return;
+  const film = $('.pour-film', sec);
+  const fr = film.getBoundingClientRect();
+  if (fr.bottom < -200 || fr.top > innerHeight + 200) return;
+  const P = POUR[sec.dataset.pour], v = $('video', film), d = pourDrift(P), X = pourX(P);
+  // the camera glides, so the film is slid the other way: the falling thread stays at one spot on the page
+  const t = v.duration ? v.currentTime / v.duration : 0;
+  v.style.transform = `translateX(${(film.clientWidth * (X - (P.x0 + (P.x1 - P.x0) * t) * (1 + d))).toFixed(1)}px)`;
+}
+function initPour() {
+  cancelAnimationFrame(pourRaf);
+  if (!$('[data-pour]')) return;
+  const tick = () => { updatePour(); pourRaf = requestAnimationFrame(tick); };
+  tick();
+}
+
+// ---------- Product page: one stage, many shots ----------
+function showShot(i) {
+  $$('[data-shots] .shot').forEach((el, k) => {
+    el.classList.toggle('on', k === i);
+    const v = $('video', el);
+    if (!v) return;
+    if (k === i) { v.currentTime = 0; v.play().catch(() => {}); } else v.pause();
+  });
+  $$('[data-shot]').forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+}
+
+// ---------- Phone menu ----------
+const menu = $('[data-menu]');
+function openMenu() { menu.hidden = false; document.body.classList.add('locked'); }
+function closeMenu() { if (menu.hidden) return; menu.hidden = true; if (welcome.hidden) document.body.classList.remove('locked'); }
+
+let ritualCache = null;
+const loadRitual = () => ritualCache || (ritualCache = Promise.all(
+  Array.from({ length: ANIM.frames }, (_, i) => new Promise(res => {
+    const im = new Image();
+    im.onload = im.onerror = () => res(im);
+    im.src = RITUAL_SRC(i + 1);
+  }))));
+
+// ---------- The ritual: scrolling scrubs through the 32 rendered frames ----------
+let ritualFrame = -1;
+function updateRitual() {
+  const sec = $('[data-ritual]');
+  if (!sec) return;
+  const r = sec.getBoundingClientRect();
+  if (r.top > innerHeight * 2 || r.bottom < -innerHeight) return;
+  loadRitual();
+  const stick = $('.ritual-stick', sec);
+  const top = parseFloat(getComputedStyle(stick).top) || 0;
+  const p = Math.min(1, Math.max(0, (top - r.top) / Math.max(1, r.height - stick.offsetHeight)));
+  const frame = Math.round(p * (ANIM.frames - 1));
+  $('[data-ritual-bar]', sec).style.transform = `scaleX(${p})`;
+  if (frame === ritualFrame) return;
+  ritualFrame = frame;
+  $('[data-ritual-img]', sec).src = RITUAL_SRC(frame + 1);
+  const step = RITUAL.reduce((acc, [from], i) => (frame >= from ? i : acc), 0);
+  $$('.ritual-steps li', sec).forEach((li, i) => li.classList.toggle('on', i === step));
+}
+
+// ---------- Product page: a buy bar appears once the main button is out of view ----------
+function updateBuybar() {
+  const barEl = $('[data-buybar]'), btn = $('[data-main-add]');
+  if (!barEl || !btn) return;
+  const r = btn.getBoundingClientRect();
+  barEl.classList.toggle('on', r.bottom < 80 || r.top > innerHeight);
+}
+
+let ticking = false;
+function onScroll() {
+  if (ticking) return;
+  ticking = true;
+  requestAnimationFrame(() => { ticking = false; if (REVEAL) reveal(); updateTop(); updateRitual(); updateBuybar(); syncVideos(); initV3d(); });
+}
+addEventListener('scroll', onScroll, { passive: true });
+addEventListener('resize', onScroll);
+
+// ---------- Flavour picker ----------
+let flavTimer = null;
+function pickFlav(i) {
+  const sec = $('[data-flav]');
+  if (!sec) return;
+  const n = (i + FLAVORS.length) % FLAVORS.length;
+  sec.style.background = TINT[FLAVORS[n].id];
+  sec.dataset.at = n;
+  $$('.flav-stage img', sec).forEach((el, k) => el.classList.toggle('on', k === n));
+  $$('.flav-info > div', sec).forEach((el, k) => el.classList.toggle('on', k === n));
+  $$('[data-flav-pick]', sec).forEach((el, k) => el.setAttribute('aria-pressed', k === n));
+}
+function initFlav() {
+  clearInterval(flavTimer);
+  if (!$('[data-flav]') || !REVEAL) return;
+  flavTimer = setInterval(() => {
+    const sec = $('[data-flav]');
+    if (!sec) return clearInterval(flavTimer);
+    const r = sec.getBoundingClientRect();
+    if (r.bottom > 0 && r.top < innerHeight) pickFlav(+(sec.dataset.at || 0) + 1);
+  }, 3200);
+}
+document.addEventListener('mouseover', e => {
+  const b = e.target.closest && e.target.closest('[data-flav-pick]');
+  if (b) { clearInterval(flavTimer); pickFlav(+b.dataset.flavPick); }
+});
+
+// ---------- Hero slideshow ----------
+let heroTimer = null;
+function showSlide(i) {
+  const slides = $$('[data-hero] .slide');
+  if (!slides.length) return;
+  const n = (i + slides.length) % slides.length;
+  slides.forEach((el, k) => {
+    el.classList.toggle('on', k === n);
+    const v = $('video', el);
+    if (!v) return;
+    if (k === n && REVEAL) { v.currentTime = 0; v.play().catch(() => {}); } else v.pause();
+  });
+  $$('[data-slide]').forEach((b, k) => b.setAttribute('aria-pressed', k === n));
+  // the oversized wordmark steps aside while a film is playing
+  document.body.classList.toggle('hero-clean', !!$('video', slides[n]));
+}
+function armHero() {
+  clearInterval(heroTimer);
+  if (!$('[data-hero]') || !REVEAL) return;
+  heroTimer = setInterval(() => showSlide($$('[data-hero] .slide').findIndex(el => el.classList.contains('on')) + 1), 5200);
+}
+function initHero() {
+  fitHero();
+  document.body.classList.remove('hero-clean');
+  if ($('[data-hero]')) showSlide(0);
+  armHero();
+}
+
+// ---------- The opening question: the flavour finder greets you before the site does ----------
+const welcome = $('[data-welcome]');
+function renderWelcome() {
+  welcome.innerHTML = `
+    <div class="welcome-top">
+      <span class="wordmark">NUFORM</span>
+      <button type="button" class="arrow" data-welcome-close>${quiz.cup && quiz.pace ? 'Continue to the site' : 'Skip to the site'}</button>
+    </div>${views.find()}`;
+  welcome.scrollTop = 0;
+  initReveal();
+  warm3d();
+  initV3d();
+}
+function openWelcome() {
+  quiz = {};
+  welcome.hidden = false;
+  document.body.classList.add('locked');
+  renderWelcome();
+}
+function closeWelcome() {
+  if (welcome.hidden) return;
+  welcome.hidden = true;
+  welcome.innerHTML = '';
+  document.body.classList.remove('locked');
+  quiz = {};
+  try { sessionStorage.setItem('nuform-asked', '1'); } catch {}
+}
+
+// ---------- Photo viewer ----------
+const lb = $('.lightbox');
+let lbList = [], lbAt = 0;
+function showLb(i) {
+  lbAt = (i + lbList.length) % lbList.length;
+  const img = $('img', lb);
+  img.src = lbList[lbAt][0]; img.alt = lbList[lbAt][1];
+  $('[data-lb-count]', lb).textContent = `${lbAt + 1} / ${lbList.length}`;
+}
+function openLb(el) {
+  const all = $$('#app [data-zoom]');
+  lbList = all.map(x => [x.dataset.zoom, x.dataset.alt || '']);
+  lb.hidden = false;
+  document.body.style.overflow = 'hidden';
+  showLb(all.indexOf(el));
+}
+function closeLb() { if (lb.hidden) return; lb.hidden = true; document.body.style.overflow = ''; }
+
+// ---------- Router ----------
+const TITLES = { home: 'The New Form of Sweet', collection: 'Collection', about: 'About', 'still-life': 'Still Life', checkout: 'Checkout', formulation: 'Pure Formulation', wishlist: 'Wishlist', search: 'Search', rituals: 'Rituals', cafes: 'Cafés', find: 'Find Your Flavour' };
+function route(scroll = true) {
+  const [name = 'home', arg] = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+  const view = views[name] ? name : 'notFound';
+  if (view !== 'find') quiz = {};   // the finder starts over whenever you come back to it
+  $('#app').innerHTML = views[view](arg);
+  const p = name === 'product' && byId(arg);
+  document.title = 'NUFORM — ' + (p ? title(p) : TITLES[view] || 'Not found');
+  $$('[data-nav]').forEach(a => {
+    if (a.dataset.nav === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+  if (scroll) { window.scrollTo(0, 0); drawer.hidden = scrim.hidden = true; closeLb(); closeLook(); }
+  ritualFrame = -1;
+  updateTop();
+  initAnim();
+  initHero();
+  initFlav();
+  updateRitual();
+  updateBuybar();
+  syncVideos();
+  initV3d();
+  initPour();
+  const app = $('#app'); app.classList.remove('enter'); void app.offsetWidth; if (scroll) app.classList.add('enter');
+  initReveal();
+  if (view === 'search') { runSearch(); if (scroll) $('[data-search-input]').focus(); }
+}
+
+// ---------- Events ----------
+document.addEventListener('click', e => {
+  const z = e.target.closest('[data-zoom]');
+  if (z && !e.target.closest('button, a')) return openLb(z);
+  if (e.target === lb) return closeLb();
+  const t = e.target.closest('button, a, .scrim');
+  if (!t) return;
+  if (t.matches('[data-lb-close]')) return closeLb();
+  if (t.matches('[data-lb-prev]')) return showLb(lbAt - 1);
+  if (t.matches('[data-lb-next]')) return showLb(lbAt + 1);
+  if (t.dataset.shot) return showShot(+t.dataset.shot);
+  if (t.dataset.look) return openLook(t.dataset.look);
+  if (t.matches('[data-look-close]')) return closeLook();
+  if (!look.hidden && t.matches('a')) closeLook();
+  if (t.closest('.v3d-ui') && t.matches('button')) return v3dClick(t);
+  if (t.matches('[data-menu-open]')) return openMenu();
+  if (t.matches('[data-menu-close]')) return closeMenu();
+  if (!menu.hidden && t.matches('a')) closeMenu();
+  if (t.matches('[data-welcome-close]')) return closeWelcome();
+  if (!welcome.hidden && t.matches('a')) closeWelcome();   // a link out of the opening question lets the page through
+  if (t.dataset.quiz) { const [k, v] = t.dataset.quiz.split(':'); quiz[k] = v; return welcome.hidden ? route() : renderWelcome(); }
+  if (t.matches('[data-quiz-reset]')) { quiz = {}; return welcome.hidden ? route() : renderWelcome(); }
+  if (t.matches('[data-cart-open]')) return openCart();
+  if (t.matches('[data-cart-close]')) return closeCart();
+  if (t.matches('[data-notice-close]')) {
+    $('[data-notice]').hidden = true;
+    try { sessionStorage.setItem('nuform-notice', 'off'); } catch {}
+    return;
+  }
+  if (t.dataset.wish) return wish.toggle(t.dataset.wish);
+  if (t.dataset.flavPick) { clearInterval(flavTimer); return pickFlav(+t.dataset.flavPick); }
+  if (t.dataset.jump) { const el = document.getElementById(t.dataset.jump); if (el) el.scrollIntoView({ behavior: 'smooth' }); return; }
+  if (t.dataset.slide) { showSlide(+t.dataset.slide); return armHero(); }
+  if (t.dataset.filter) { filter = t.dataset.filter; return route(false); }
+  if (t.dataset.add) {
+    const n = t.hasAttribute('data-use-qty') ? +$('[data-qty-value]').textContent : 1;
+    cart.add(t.dataset.add, n);
+    closeWelcome();
+    closeLook();
+    return openCart();
+  }
+  if (t.dataset.qty) {
+    const v = $('[data-qty-value]');
+    v.textContent = Math.max(1, Math.min(20, +v.textContent + +t.dataset.qty));
+    const add = $('[data-main-add]'), tot = $('[data-add-total]');
+    if (add && tot) tot.textContent = '\u00a0— ' + money(+add.dataset.price * +v.textContent);
+    return;
+  }
+  if (t.dataset.lineQty) return cart.set(t.dataset.lineQty, (cart.items[t.dataset.lineQty] || 0) + +t.dataset.d);
+  if (t.dataset.lineRemove) return cart.set(t.dataset.lineRemove, 0);
+  if (t.matches('[data-pay]')) { $('[data-pay-note]').hidden = false; return; }
+});
+document.addEventListener('keydown', e => {
+  if (!lb.hidden) {
+    if (e.key === 'Escape') closeLb();
+    if (e.key === 'ArrowLeft') showLb(lbAt - 1);
+    if (e.key === 'ArrowRight') showLb(lbAt + 1);
+    return;
+  }
+  if (e.key === 'Escape' && !drawer.hidden) return closeCart();
+  if (e.key === 'Escape' && !look.hidden) return closeLook();
+  if (e.key === 'Escape') { closeMenu(); closeWelcome(); }
+});
+$('[data-newsletter]').addEventListener('submit', e => {
+  e.preventDefault();
+  const note = $('[data-newsletter-note]');
+  note.textContent = 'Sign-up is not connected yet. Nothing was sent.';
+  note.hidden = false;
+});
+document.addEventListener('input', e => { if (e.target.matches('[data-search-input]')) runSearch(); });
+document.addEventListener('change', e => { if (e.target.matches('[data-sort]')) { sort = e.target.value; route(false); } });
+document.addEventListener('submit', e => {
+  if (!e.target.matches('[data-enquiry]')) return;
+  e.preventDefault();
+  $('[data-enquiry-note]').hidden = false;
+});
+// the shop menu folds away once a link in it has been followed
+$$('[data-mega]').forEach(el => el.addEventListener('mouseleave', () => el.classList.remove('mega-off')));
+window.addEventListener('hashchange', () => {
+  $$('[data-mega]').forEach(el => el.classList.add('mega-off'));
+  if (document.activeElement && document.activeElement.closest('[data-mega]')) document.activeElement.blur();
+  closeWelcome(); closeMenu(); route();
+});
+
+try { if (sessionStorage.getItem('nuform-notice') === 'off') $('[data-notice]').hidden = true; } catch {}
+renderCart();
+route();
+renderWish();
+try { if (!sessionStorage.getItem('nuform-asked')) openWelcome(); } catch {}
