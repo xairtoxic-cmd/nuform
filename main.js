@@ -139,7 +139,7 @@ const banner = ({ title, sub = '', crumb = '', src, video, poster, pos = '50% 50
       ${sub ? `<p class="banner-sub">${sub}</p>` : ''}
     </div>
   </section>`;
-const FILM_V = { 'vanilla-glide': 7, 'coconut-glide': 7, 'pistachio-glide': 7, 'caramel-glide': 7 };   // a film whose file was replaced gets its own number here (the rest are on 4)
+const FILM_V = { 'vanilla-glide': 7, 'coconut-glide': 7, 'pistachio-glide': 7, 'caramel-glide': 8 };   // a film whose file was replaced gets its own number here (the rest are on 4)
 const FILM = (f, kind) => ({ video: `assets/video/${f}-${kind}.mp4?v=${FILM_V[`${f}-${kind}`] || 4}`, poster: `assets/video/${f}-${kind}.jpg${FILM_V[`${f}-${kind}`] ? '?v=' + FILM_V[`${f}-${kind}`] : ''}` });
 const FILM_NAMES = {
   'vanilla-pour': 'No. 01, poured', 'vanilla-glide': 'No. 01, spiral',
@@ -164,13 +164,16 @@ const CARTON_X = { vanilla: .479, coconut: .486, pistachio: .402, caramel: .505 
 // the syrup's colour, and the colour of the set's floor for the section the thread falls into.
 // The films are now steadied (steady_glide.py): the camera's glide is taken out in the file, so the thread stays at one
 // place (x0 = x1) and the page no longer has to chase it. mz is how far in the film is shown on a phone.
+// arrive: this film is not a loop but an arrival, shot with a locked camera (gen_glide_locked.sh): the syrup runs along
+// the bare rail and drops off its end. It plays once; `arrive` is the second its thread leaves the bottom of the picture,
+// which is when the cup film below is started (that film opens with no thread and lets one fall into the glass).
 // cut: the share of the film's height that is shown. Below it the stream lands on the set's floor in a puddle; the user
 // asked for that to go so the stream "just falls into the cup" (measured per film: glide_ruler.py)
 const POUR = {
   vanilla:   { x0: 0.8238, x1: 0.8238, xi: 0.6957, hz: 0.6704, mz: 1.7325, mX: .72, mk: 1.67, join: '#F8F4FA', cut: 0.88, top: '#F0DFCB', left: ['#F1DDC5', '#F3E7D7'], right: ['#DDBFA3', '#E6D1BC'] },
   coconut:   { x0: 0.5513, x1: 0.5513, xi: 0.6252, hz: 0.6391, mz: 1.562, mX: .35, mk: 1.50, join: '#EAEBF5', cut: 0.796, top: '#B3D8EB', left: ['#BBDAEE', '#C5E0F1'], right: ['#90BCD5', '#A5C8DE'] },
   pistachio: { x0: 0.8996, x1: 0.8996, xi: 0.7527, hz: 0.7191, mz: 1.546, mX: .87, mk: 1.52, join: '#E4E4C4', cut: 0.994, top: '#D6DBB4', left: ['#D8DEBA', '#E0E5C5'], right: ['#B2B98A', '#C0C99D'] },
-  caramel:   { x0: 0.8881, x1: 0.8881, xi: 0.7835, hz: 0.7447, mz: 1.466, mX: .88, mk: 1.43, join: '#EBE7BA', cut: 1.0, top: '#D0774F', left: ['#CA6E49', '#E48356'], right: ['#A4502E', '#B95D38'] },
+  caramel:   { x0: 0.8806, x1: 0.8806, arrive: 4.0, xi: 0.7835, hz: 0.7447, mz: 1.4335, mX: .88, mk: 1.43, join: '#EBE7BA', cut: 1.0, top: '#D0774F', left: ['#CA6E49', '#E48356'], right: ['#A4502E', '#B95D38'] },
 };
 // flavours whose "into the cup" photograph also has a looping film, assets/video/<flavour>-cup.mp4
 const CUP = { vanilla: 0.6816, coconut: 0.6137, pistachio: 0.7411, caramel: 0.7741 };   // flavour: where the thread is across that film (the film is framed a touch differently from the photograph)
@@ -351,10 +354,10 @@ const cascade = () => {
         </div>
         <div class="casc-stage">
           <div class="pour-film">
-            <video src="${FILM(fl, 'glide').video}" poster="${FILM(fl, 'glide').poster}" muted loop playsinline preload="none" aria-label="${F.name} syrup running along a rail beside its carton"></video>
+            <video src="${FILM(fl, 'glide').video}" poster="${FILM(fl, 'glide').poster}" muted ${P.arrive ? 'data-once' : 'loop'} playsinline preload="none" aria-label="${F.name} syrup running along a rail beside its carton"></video>
           </div>
           <div class="pour-still ${X > xi ? 'fade-left' : 'fade-right'}">
-            <video src="assets/video/${fl}-cup.mp4?v=4" poster="assets/video/${fl}-cup.jpg?v=4" muted playsinline preload="none" data-once aria-label="A thread of ${F.name} syrup falling into a glass of iced coffee"></video>
+            <video src="assets/video/${fl}-cup.mp4?v=5" poster="assets/video/${fl}-cup.jpg?v=5" muted playsinline preload="none" data-once ${P.arrive ? 'data-after' : ''} aria-label="A thread of ${F.name} syrup falling into a glass of iced coffee"></video>
           </div>
         </div>
         <div class="casc-melt"></div>
@@ -789,11 +792,11 @@ const views = {
     ${(P => { const X = pourX(P), xi = CUP[fl] || P.xi, fill = X > xi ? P.left : P.right; return `
     <section class="pour" data-pour="${fl}" style="--well:${P.top};--d:${pourDrift(P).toFixed(3)};--zd:${(1 + pourDrift(P)).toFixed(3)};--Xd:${X.toFixed(4)};--zm:${P.mz};--Xm:${P.mX};--km:${P.mk};--ar:${CUP_AR.toFixed(4)};--xi:${xi};--hz:${(P.hz * 100).toFixed(1)}%;--cut:${P.cut};--join:${P.join};--wall:${fill[0]};--floor:${fill[1]}">
       <div class="pour-film">
-        <video src="${FILM(fl, 'glide').video}" poster="${FILM(fl, 'glide').poster}" muted loop playsinline preload="none"></video>
+        <video src="${FILM(fl, 'glide').video}" poster="${FILM(fl, 'glide').poster}" muted ${POUR[fl].arrive ? 'data-once' : 'loop'} playsinline preload="none"></video>
       </div>
       <div class="pour-still ${X > xi ? 'fade-left' : 'fade-right'} ${P.mX < .68 ? 'copy-below' : ''}">
         ${CUP[fl]
-          ? `<video src="assets/video/${fl}-cup.mp4?v=4" poster="assets/video/${fl}-cup.jpg?v=4" muted playsinline preload="none" data-once aria-label="A thread of ${p.name} syrup falling into a glass of iced coffee"></video>`
+          ? `<video src="assets/video/${fl}-cup.mp4?v=5" poster="assets/video/${fl}-cup.jpg?v=5" muted playsinline preload="none" data-once ${POUR[fl].arrive ? 'data-after' : ''} aria-label="A thread of ${p.name} syrup falling into a glass of iced coffee"></video>`
           : `<img src="assets/p/pour-${fl}.webp" srcset="assets/s/pour-${fl}.webp 760w, assets/p/pour-${fl}.webp 2200w" sizes="(max-width: 760px) 210vw, 100vw"
           alt="A thread of ${p.name} syrup falling into a glass of iced coffee" loading="lazy">`}
         <div class="pour-copy">
@@ -1494,6 +1497,7 @@ function syncVideos() {
     if (v.closest('.hero') || v.closest('.shot:not(.on)')) return;
     const r = v.getBoundingClientRect();
     // a film that plays once (the syrup stirring into the cup) waits until its glass is well into view, then holds its last frame
+    if (v.hasAttribute('data-after')) return;         // started by updatePour, when the film above delivers its thread
     if (v.hasAttribute('data-once')) {
       if (v.paused && !v.ended && r.bottom > 0 && r.top + r.height * .6 < innerHeight) v.play().catch(() => {});
       return;
@@ -1607,6 +1611,11 @@ function updatePour() {
     let t = v.duration ? v.currentTime / v.duration : 0;
     if (P.pp) t = 1 - Math.abs(2 * t - 1);          // a film that plays out and back: the camera's drift turns round half way
     v.style.transform = `translateX(${(film.clientWidth * (X - (P.x0 + (P.x1 - P.x0) * t) * z)).toFixed(1)}px)`;
+    if (P.arrive) {
+      const cup = $('.pour-still video', sec);
+      if (cup && v.currentTime > 0 && cup.preload === 'none') cup.preload = 'auto';        // have it ready before it is needed
+      if (cup && cup.paused && !cup.ended && (v.currentTime >= P.arrive - .08 || v.ended)) cup.play().catch(() => {});
+    }
   });
   // the collection's cascade: its tabs show which flavour is on screen
   const tabs = $('[data-casc-tabs]');
