@@ -317,6 +317,45 @@ const policyPage = k => { const [h, sub, parts] = POLICY[k]; return `
       </nav>
     </section>`; };
 
+// ---------- Collection: the cascade ----------
+// The four pour films stacked: each flavour's syrup leaves its film and falls into its drink, with its sachets and its
+// bottle beside the glass, and the floor of one set melts into the wall of the next. (The user: "each flavor is falling
+// from one to another".) Built from the product pages' pour section, so the same measurements place every film.
+const cascade = () => {
+  const fls = FLAVORS.filter(F => POUR[F.id]);
+  const row = p => `
+          <div class="casc-row">
+            <a href="#/product/${p.id}"><b>${p.format === 'box' ? '20 Sachets' : '750 mL Bottle'}</b><small>${perCup(p)}${p.format === 'bottle' ? ' · free pourer' : ''}</small></a>
+            <span>${money(p.price)}</span>
+            <button type="button" data-add="${p.id}" aria-label="Add ${title(p)} to bag">Add</button>
+          </div>`;
+  return `
+    <nav class="casc-tabs" data-casc-tabs aria-label="Flavours">
+      ${fls.map(F => `<button type="button" data-jump="casc-${F.id}" data-casc-tab="${F.id}" style="--c:${POUR[F.id].top}"><small>${F.no}</small>${F.name}</button>`).join('')}
+    </nav>
+    <div class="cascade">
+    ${fls.map((F, i) => {
+      const fl = F.id, P = POUR[fl], X = pourX(P), xi = CUP[fl] || P.xi, fill = X > xi ? P.left : P.right, next = fls[i + 1];
+      return `
+      <section class="pour casc" id="casc-${fl}" data-pour="${fl}" style="--well:${P.top};--d:${pourDrift(P).toFixed(3)};--zd:${(1 + pourDrift(P)).toFixed(3)};--Xd:${X.toFixed(4)};--zm:${P.mz};--Xm:${P.mX};--km:${P.mk};--ar:${CUP_AR.toFixed(4)};--xi:${xi};--hz:${(P.hz * 100).toFixed(1)}%;--cut:${P.cut};--join:${P.join};--wall:${fill[0]};--floor:${fill[1]};--next:${next ? POUR[next.id].top : '#fff'}">
+        <div class="pour-film">
+          <video src="${FILM(fl, 'glide').video}" poster="${FILM(fl, 'glide').poster}" muted loop playsinline preload="none" aria-label="${F.name} syrup running along a rail beside its carton"></video>
+        </div>
+        <div class="pour-still ${X > xi ? 'fade-left' : 'fade-right'} copy-below">
+          <video src="assets/video/${fl}-cup.mp4?v=2" poster="assets/video/${fl}-cup.jpg?v=2" muted loop playsinline preload="none" aria-label="A thread of ${F.name} syrup falling into a glass of iced coffee"></video>
+          <div class="pour-copy casc-copy">
+            <p class="casc-no">No. ${F.no}</p>
+            <h2 class="display" data-rv>${rvLines(F.name)}</h2>
+            <p>${F.notes}</p>
+            <div class="casc-buy">${row(byId(fl))}${row(byId(fl + '-bottle'))}
+            </div>
+          </div>
+        </div>
+        <div class="casc-melt"></div>
+      </section>`; }).join('')}
+    </div>`;
+};
+
 const bar = (title, links = [], id = '') => `
   <div class="bar" ${id ? `id="${id}"` : ''}>
     <h2>${title}</h2>
@@ -546,6 +585,26 @@ const views = {
       ? [...cards.slice(0, 4), tile(FILM('coconut', 'glide').video, FILM('coconut', 'glide').poster, FILM_NAMES['coconut-glide']), ...cards.slice(4, 8),
          tile(FILM('caramel', 'glide').video, FILM('caramel', 'glide').poster, FILM_NAMES['caramel-glide'])]
       : cards;
+    const toolbar = `
+    <div class="toolbar">
+      <div class="chips">${Object.keys(names).map(chip).join('')}<a href="#/product/pourer">Pourer</a></div>
+      <div class="toolbar-end">
+        <a class="arrow" href="#/find">Find your flavour</a>
+        <label class="sort">Sort
+          <select data-sort aria-label="Sort products">
+            ${[['featured', 'Featured'], ['low', 'Price, low to high'], ['high', 'Price, high to low']].map(([v, l]) => `<option value="${v}" ${sort === v ? 'selected' : ''}>${l}</option>`).join('')}
+          </select>
+        </label>
+      </div>
+    </div>`;
+    // the whole range: the cascade first, then everything side by side
+    if (filter === 'all') return `
+    ${pageHead('The Collection', 'Four flavours, in sachets and bottles. Follow each one down into the cup.')}
+    ${cascade()}
+    ${pourerRow()}
+    ${bar('All products', [], 'all-products')}
+    ${toolbar}
+    <section class="shelf flush">${cards.join('')}</section>`;
     return `
     ${banner({
       title: filter === 'all' ? ['The', 'Collection'] : [names[filter]],
@@ -557,17 +616,7 @@ const views = {
       pos: '0% 50%', mpos: filter === 'bottle' ? '60% 50%' : '100% 50%',
       alt: filter === 'bottle' ? 'The four NUFORM bottles in a row' : 'The four NUFORM cartons in a row',
     })}
-    <div class="toolbar">
-      <div class="chips">${Object.keys(names).map(chip).join('')}<a href="#/product/pourer">Pourer</a></div>
-      <div class="toolbar-end">
-        <a class="arrow" href="#/find">Find your flavour</a>
-        <label class="sort">Sort
-          <select data-sort aria-label="Sort products">
-            ${[['featured', 'Featured'], ['low', 'Price, low to high'], ['high', 'Price, high to low']].map(([v, l]) => `<option value="${v}" ${sort === v ? 'selected' : ''}>${l}</option>`).join('')}
-          </select>
-        </label>
-      </div>
-    </div>
+    ${toolbar}
     <section class="shelf flush">${grid.join('')}</section>
     ${filter === 'box' ? '' : pourerRow()}`;
   },
@@ -1402,16 +1451,28 @@ addEventListener('resize', () => {
 // ---------- Product page: the syrup thread leaves the film and falls into a glass of coffee ----------
 let pourRaf = 0;
 function updatePour() {
-  const sec = $('[data-pour]');
-  if (!sec) return;
-  const film = $('.pour-film', sec);
-  const fr = film.getBoundingClientRect();
-  if (fr.bottom < -200 || fr.top > innerHeight + 200) return;
-  const P = POUR[sec.dataset.pour], v = $('video', film), phone = pourPhone();
-  const z = phone ? P.mz : 1 + pourDrift(P), X = phone ? P.mX : pourX(P);
-  // the camera glides, so the film is slid the other way: the falling thread stays at one spot on the page
-  const t = v.duration ? v.currentTime / v.duration : 0;
-  v.style.transform = `translateX(${(film.clientWidth * (X - (P.x0 + (P.x1 - P.x0) * t) * z)).toFixed(1)}px)`;
+  const phone = pourPhone();
+  document.querySelectorAll('[data-pour]').forEach(sec => {
+    const film = $('.pour-film', sec);
+    const fr = film.getBoundingClientRect();
+    if (fr.bottom < -200 || fr.top > innerHeight + 200) return;
+    const P = POUR[sec.dataset.pour], v = $('video', film);
+    const z = phone ? P.mz : 1 + pourDrift(P), X = phone ? P.mX : pourX(P);
+    // the camera glides, so the film is slid the other way: the falling thread stays at one spot on the page
+    const t = v.duration ? v.currentTime / v.duration : 0;
+    v.style.transform = `translateX(${(film.clientWidth * (X - (P.x0 + (P.x1 - P.x0) * t) * z)).toFixed(1)}px)`;
+  });
+  // the collection's cascade: its tabs show which flavour is on screen
+  const tabs = $('[data-casc-tabs]');
+  if (!tabs) return;
+  let on = '';
+  document.querySelectorAll('.casc').forEach(sec => {
+    const r = sec.getBoundingClientRect();
+    if (r.top <= innerHeight * .5 && r.bottom > innerHeight * .5) on = sec.dataset.pour;
+  });
+  if (tabs.dataset.on === on) return;
+  tabs.dataset.on = on;
+  tabs.querySelectorAll('[data-casc-tab]').forEach(b => b.toggleAttribute('aria-current', b.dataset.cascTab === on));
 }
 function initPour() {
   cancelAnimationFrame(pourRaf);

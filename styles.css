@@ -1308,3 +1308,32 @@ h1.serif, h2.serif, .claims.serif { font-family: var(--display); font-weight: 80
 /* the join shading sat above the film as well and darkened its last rows a second time, which drew a line across the join:
    it now stays under the film and shades the cup picture only */
 .pour-still::after { z-index: 0; }
+
+/* =====================================================================
+   Collection: the cascade. Each flavour pours into its own drink; the floor of one set melts into the wall of the next.
+   ===================================================================== */
+.casc-tabs { position: sticky; top: var(--header-h); z-index: 6; display: grid; grid-template-columns: repeat(4, 1fr); height: var(--bar-h); background: #fff; border-top: var(--line); border-bottom: var(--line); }
+.casc-tabs button { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 500; border-right: var(--line); transition: background .35s ease; }
+.casc-tabs button:last-child { border-right: 0; }
+.casc-tabs small { font-family: var(--serif); font-size: 13px; color: rgba(20, 20, 20, .55); }
+.casc-tabs button[aria-current] { background: var(--c); }
+.casc { scroll-margin-top: calc(var(--header-h) + var(--bar-h) - 1px); }
+/* the top of each film eases out of the colour above it */
+.casc .pour-film::before { content: ''; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 14%; background: linear-gradient(var(--well), transparent); pointer-events: none; }
+.casc-melt { height: clamp(90px, 12vw, 190px); background: linear-gradient(var(--floor), var(--next)); }
+.pour .pour-still .pour-copy .casc-no { margin: 0 0 8px; font-family: var(--serif); font-size: clamp(18px, 1.7vw, 28px); line-height: 1; color: rgba(20, 20, 20, .62); }
+.casc-buy { display: grid; gap: 8px; max-width: 440px; margin-top: 4px; }
+.casc-row { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 16px; padding: 10px 10px 10px 16px; background: rgba(255, 255, 255, .66); }
+.casc-row a b { display: block; font-size: 14.5px; font-weight: 500; }
+.casc-row a small { display: block; margin-top: 1px; font-size: 12.5px; color: rgba(20, 20, 20, .62); }
+.casc-row > span { font-size: 14.5px; }
+.casc-row button { height: 38px; padding: 0 18px; background: #141414; color: #fff; font-size: 13px; font-weight: 500; }
+@media (max-width: 760px) {
+  .casc-tabs button { gap: 5px; font-size: 12.5px; }
+  .casc-tabs small { font-size: 11.5px; }
+  .pour.casc .pour-still.copy-below .pour-copy { padding: 4px var(--pad) 8px; }
+  .pour.casc .pour-still.copy-below .pour-copy h2 { font-size: 15vw; }
+  .casc-buy { max-width: none; }
+  .casc-melt { height: 110px; }
+}
+.casc { scroll-margin-top: calc(var(--header-h) + var(--bar-h) + 10px); }
