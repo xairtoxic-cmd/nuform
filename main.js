@@ -507,55 +507,58 @@ const pageHead = (h, sub) => `
 
 let filter = 'all';
 
-// ---------- Formulation page: which flavour's formula is on show, and the pieces that change with it ----------
-let fmFlav = 'vanilla';
+// ---------- Formulation page: one screen. The flavour's sachet with the four things in it set around it,
+// a marker on each; hovering or tapping a marker (or its row in the list) opens that ingredient. ----------
+let fmFlav = 'vanilla', fmAt = 0;
 const capFirst = t => t[0].toUpperCase() + t.slice(1);
-const fmExtractCard = (F, card) => card([SPECS[2][0], F.name, `assets/p/ing-${F.id}.webp`, FLAVOUR_LINE[F.id]], 2, 'data-fm-extract-card');
-// picking a flavour changes the page in place: its colour, the sachet, the third ingredient and the words that name it
+// where each ingredient sits in its flavour's picture, in % of the picture (x, y): monk fruit, water, the extract, citric acid
+const FMX = {
+  vanilla:   [[23, 24], [78, 24], [20, 72], [79, 78]],
+  coconut:   [[20, 21], [79, 22], [18, 72], [80, 76]],
+  pistachio: [[21, 22], [80, 22], [20, 79], [80, 79]],
+  caramel:   [[20, 22], [79, 22], [19, 79], [80, 79]],
+};
+const fmArt = fl => `src="assets/p/formula-${fl}.webp?v=1" srcset="assets/s/formula-${fl}.webp?v=1 760w, assets/p/formula-${fl}.webp?v=1 1500w" sizes="(max-width: 1000px) 100vw, 56vw"`;
+const fmParts = fl => [
+  [SPECS[0][0], 'Monk fruit', 'Organic monk fruit extract. Clean, intense sweetness with zero sugar.'],
+  [SPECS[1][0], 'Filtered water', 'Triple-filtered. No thickeners, no gums, no stabilizers.'],
+  [SPECS[2][0], capFirst(EXTRACT[fl]), FLAVOUR_LINE[fl].split('. ').slice(1).join('. ')],
+  [SPECS[3][0], 'Citric acid', 'A touch of natural citric acid keeps the formula fresh and shelf-stable.'],
+];
+// open one ingredient: its marker, its row, and the small card beside the marker
+function setFmDot(k) {
+  const root = $('[data-fm]');
+  if (!root) return;
+  fmAt = k;
+  const [role, name, line] = fmParts(fmFlav)[k], [x, y] = FMX[fmFlav][k];
+  $$('.fmx-dot', root).forEach((d, i) => d.setAttribute('aria-pressed', i === k));
+  $$('[data-fm-list] li', root).forEach((li, i) => li.toggleAttribute('aria-current', i === k));
+  const pop = $('[data-fm-pop]', root);
+  pop.innerHTML = `<small>0${k + 1} · ${role}</small><b>${name}</b><p>${line}</p>`;
+  // the card opens in the empty band between the upper and the lower ingredient, on the marker's own side
+  const left = x < 50, upper = y < 50;
+  Object.assign(pop.style, { left: left ? '4%' : 'auto', right: left ? 'auto' : '4%', top: upper ? '41%' : 'auto', bottom: upper ? 'auto' : '41%' });
+  pop.className = 'fmx-pop'; void pop.offsetWidth; pop.className = 'fmx-pop on';
+}
+// picking a flavour changes the page in place: its colour, its picture and markers, the third ingredient and the words that name it
 function setFmFlav(id) {
   const F = FLAVORS.find(x => x.id === id), root = $('[data-fm]');
   if (!F || !root) return;
   fmFlav = id;
   $$('[data-fm-tint]').forEach(el => el.style.setProperty('--tint', TINT[id]));
   const art = $('[data-fm-art]');
-  art.src = `assets/f/${id}.webp?v=2`; art.alt = `A NUFORM No. ${F.no} ${F.name} sachet with its ingredient`;
+  art.srcset = `assets/s/formula-${id}.webp?v=1 760w, assets/p/formula-${id}.webp?v=1 1500w`; art.src = `assets/p/formula-${id}.webp?v=1`;
+  art.alt = `A NUFORM No. ${F.no} ${F.name} sachet with monk fruit, water, ${F.name.toLowerCase()} and citric acid set around it`;
   art.classList.remove('swap'); void art.offsetWidth; art.classList.add('swap');
-  const old = $('[data-fm-extract-card]');
-  const card = ([role, name, src, text], k, extra = '') => `
-        <figure class="ing" ${extra}>
-          <img ${pic(src, '(max-width: 1000px) 100vw, 56vw')} alt="${name}">
-          <figcaption>
-            <span class="ing-role"><b class="serif">0${k + 1}</b>${role}</span>
-            <h2 class="display">${name}</h2>
-            <p>${text}</p>
-          </figcaption>
-        </figure>`;
-  old.insertAdjacentHTML('afterend', fmExtractCard(F, card)); old.remove();
-  $$('[data-fm-extract]').forEach(el => { el.textContent = capFirst(EXTRACT[id]); });
+  const parts = fmParts(id);
+  $$('.fmx-dot', root).forEach((d, i) => { d.style.left = FMX[id][i][0] + '%'; d.style.top = FMX[id][i][1] + '%'; d.setAttribute('aria-label', `${parts[i][0]}: ${parts[i][1]}`); });
+  $$('[data-fm-row-name]', root).forEach((el, i) => { el.textContent = parts[i][1]; });
+  $$('[data-fm-row-line]', root).forEach((el, i) => { el.textContent = parts[i][2]; });
   $$('[data-fm-name]').forEach(el => { el.textContent = `No. ${F.no} ${F.name}`; });
   $$('[data-fm-flav]').forEach(b => b.toggleAttribute('aria-current', b.dataset.fmFlav === id));
   $$('[data-fm-shop]').forEach(a2 => { a2.href = `#/product/${id}`; });
   const ings = $('[data-fm-ings]'); if (ings) ings.textContent = ingredientsOf(byId(id));
-}
-// the list of the formula follows the scroll: the ingredient whose card has come up is the one marked
-function updateFm() {
-  const list = $('[data-fm-list]');
-  if (!list) return;
-  const cards = $$('.fm-stage .ing');
-  let at = -1;
-  cards.forEach((c, i) => { if (c.getBoundingClientRect().top < innerHeight * .5) at = i; });
-  if (cards.length && cards[cards.length - 1].getBoundingClientRect().bottom < innerHeight * .3) at = -1;   // past the stage
-  if (+list.dataset.at === at) return;
-  list.dataset.at = at;
-  $$('li', list).forEach((li, i) => li.toggleAttribute('aria-current', i === at));
-}
-// a row of that list brings its card up
-function fmGo(i) {
-  const cards = [$('.fm-stage .stage-media'), ...$$('.fm-stage .ing')], c = cards[i];
-  if (!c) return;
-  if (getComputedStyle(c).position !== 'sticky') return c.scrollIntoView({ behavior: REVEAL ? 'smooth' : 'auto', block: 'start' });
-  const top = $('.fm-stage').getBoundingClientRect().top + scrollY;
-  window.scrollTo({ top: top + i * c.offsetHeight + 2, behavior: REVEAL ? 'smooth' : 'auto' });
+  setFmDot(fmAt);
 }
 
 // ---------- Checkout: three short steps. What is typed is kept here (in memory only) so the page can redraw ----------
@@ -983,33 +986,16 @@ const views = {
   },
 
   formulation() {
-    const fl = fmFlav, F = FLAVORS.find(x => x.id === fl);
-    // the four things in every sachet and bottle, in the order they are listed; the third changes with the flavour
-    const parts = [
-      [SPECS[0][0], SPECS[0][1], 'assets/p/ing-monkfruit.webp', SPECS[0][2], 'Organic monk fruit extract'],
-      [SPECS[1][0], SPECS[1][1], 'assets/p/ing-water.webp', SPECS[1][2], 'Triple-filtered water'],
-      null,
-      [SPECS[3][0], SPECS[3][1], 'assets/p/ing-citric.webp', SPECS[3][2], 'Citric acid'],
-    ];
-    const card = ([role, name, src, text], k, extra = '') => `
-        <figure class="ing" ${extra}>
-          <img ${pic(src, '(max-width: 1000px) 100vw, 56vw')} alt="${name}" loading="lazy">
-          <figcaption>
-            <span class="ing-role"><b class="serif">0${k + 1}</b>${role}</span>
-            <h2 class="display">${name}</h2>
-            <p>${text}</p>
-          </figcaption>
-        </figure>`;
+    const fl = fmFlav, F = FLAVORS.find(x => x.id === fl), parts = fmParts(fl);
     return `
-    <section class="stage fm-stage" data-fm data-fm-tint style="--tint:${TINT[fl]}">
-      <div class="stage-left">
-        <div class="stage-media">
-          <div class="shot on"><img data-fm-art src="assets/f/${fl}.webp?v=2" alt="A NUFORM No. ${F.no} ${F.name} sachet with its ingredient"></div>
-          <p class="stage-hint" aria-hidden="true">Scroll for what is inside</p>
-        </div>
-        ${parts.map((part, k) => part ? card(part, k) : fmExtractCard(F, card)).join('')}
+    <section class="fmx" data-fm data-fm-tint style="--tint:${TINT[fl]}">
+      <div class="fmx-pic">
+        <img data-fm-art ${fmArt(fl)} alt="A NUFORM No. ${F.no} ${F.name} sachet with monk fruit, water, ${F.name.toLowerCase()} and citric acid set around it">
+        ${parts.map(([role, name], k) => `
+          <button type="button" class="fmx-dot" data-fm-dot="${k}" style="left:${FMX[fl][k][0]}%;top:${FMX[fl][k][1]}%" aria-label="${role}: ${name}"><b>${k + 1}</b></button>`).join('')}
+        <div class="fmx-pop" data-fm-pop aria-live="polite"></div>
       </div>
-      <div class="stage-info">
+      <div class="fmx-info">
         <p class="pdp-crumbs"><a href="#/">Home</a> / Formulation</p>
         <div class="stage-head"><span class="serif stage-no">Pure</span></div>
         <h1 class="display stage-name">Formulation</h1>
@@ -1023,10 +1009,10 @@ const views = {
 
         <p class="stage-label">In <span data-fm-name>No. ${F.no} ${F.name}</span></p>
         <ol class="fm-list" data-fm-list>
-          ${parts.map((part, k) => `
-            <li><button type="button" data-fm-go="${k + 1}">
+          ${parts.map(([role, name, line], k) => `
+            <li><button type="button" data-fm-dot="${k}">
               <b>0${k + 1}</b>
-              <span><small>${SPECS[k][0]}</small>${part ? part[4] : `<em data-fm-extract>${capFirst(EXTRACT[fl])}</em>`}</span>
+              <span><small>${role}</small><em data-fm-row-name>${name}</em><i data-fm-row-line>${line}</i></span>
             </button></li>`).join('')}
         </ol>
 
@@ -1815,7 +1801,7 @@ let ticking = false;
 function onScroll() {
   if (ticking) return;
   ticking = true;
-  requestAnimationFrame(() => { ticking = false; if (REVEAL) reveal(); updateTop(); updateRitual(); updateBuybar(); updateFm(); syncVideos(); initV3d(); });
+  requestAnimationFrame(() => { ticking = false; if (REVEAL) reveal(); updateTop(); updateRitual(); updateBuybar(); syncVideos(); initV3d(); });
 }
 addEventListener('scroll', onScroll, { passive: true });
 addEventListener('resize', onScroll);
@@ -1843,6 +1829,8 @@ function initFlav() {
   }, 3200);
 }
 document.addEventListener('mouseover', e => {
+  const d = e.target.closest && e.target.closest('[data-fm-dot]');
+  if (d && +d.dataset.fmDot !== fmAt) setFmDot(+d.dataset.fmDot);
   const b = e.target.closest && e.target.closest('[data-flav-pick]');
   if (b) { clearInterval(flavTimer); pickFlav(+b.dataset.flavPick); }
 });
@@ -1946,7 +1934,7 @@ function route(scroll = true) {
   initFlav();
   updateRitual();
   updateBuybar();
-  updateFm();
+  setFmDot(fmAt);
   syncVideos();
   initV3d();
   initPour();
@@ -2019,7 +2007,7 @@ document.addEventListener('click', e => {
   if (t.dataset.lineQty) return cart.set(t.dataset.lineQty, (cart.items[t.dataset.lineQty] || 0) + +t.dataset.d);
   if (t.dataset.lineRemove) return cart.set(t.dataset.lineRemove, 0);
   if (t.dataset.fmFlav) return setFmFlav(t.dataset.fmFlav);
-  if (t.dataset.fmGo) return fmGo(+t.dataset.fmGo);
+  if (t.dataset.fmDot) return setFmDot(+t.dataset.fmDot);
   if (t.dataset.coNext) return coNext(+t.dataset.coNext);
   if (t.dataset.coEdit) { co.step = +t.dataset.coEdit; return route(false); }
 });
