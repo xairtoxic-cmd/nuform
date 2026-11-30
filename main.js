@@ -1249,21 +1249,18 @@ const views = {
     const P = 'assets/p/';
     // the two formats, each with the photograph of it in use and the facts a café needs
     const duo = [
-      ['Behind the bar', 'The 750 mL bottle', P + 'pourer-bar.webp', 'A NUFORM Vanilla bottle with the speed pourer fitted, beside an espresso machine',
+      ['Behind the bar', ['The 750 mL', 'bottle'], P + 'cafe-bar.webp', 'A hand pouring NUFORM Vanilla from the bottle through the speed pourer into an iced latte',
         'One bottle on the counter, one measure per drink. The speed pourer closes itself between pours and comes free with every bottle.',
         [['Volume', '750 mL'], ['Doses', '75 × 10 mL'], ['Pourer', 'Included'], ['Height with the pourer', '313 mm']],
-        ['See the bottles', '#/collection/bottle']],
-      ['On the table', 'The 10 mL sachet', P + 'vanilla-box-cafe.webp', 'A NUFORM Vanilla carton and a sachet on a café table beside a coffee',
+        ['See the bottles', '#/collection/bottle'], true],
+      ['On the table', ['The 10 mL', 'sachet'], P + 'cafe-table.webp', 'A hand pouring a NUFORM sachet into an espresso on a café table, the carton beside it',
         'One sachet sweetens one drink. For the table, the condiment station or the takeaway bag. Nothing to pump and nothing to refill.',
         [['Carton', '20 sachets'], ['Dose', '10 mL each'], ['Opening', 'Tear notch'], ['Carton size', '225 × 125 × 70 mm']],
-        ['See the sachets', '#/collection/box']],
+        ['See the sachets', '#/collection/box'], false],
     ];
     // which drink each flavour is suggested for (the same pairings the flavour finder uses)
     const menu = [
-      ['vanilla', 'Lattes and flat whites', P + 'vanilla-bottle-cafe.webp'],
-      ['coconut', 'Iced espresso', P + 'coconut-bottle-cafe.webp'],
-      ['pistachio', 'Matcha', P + 'pistachio-bottle-bar.webp'],
-      ['caramel', 'Dark roast', P + 'caramel-bottle-cafe.webp'],
+      ['vanilla', 'Flat white'], ['coconut', 'Iced espresso'], ['pistachio', 'Matcha latte'], ['caramel', 'Dark roast'],
     ];
     const cells = [
       ['One measured dose', '10 mL per drink, from the pourer or the sachet. Every cup is sweetened the same, whoever is on the bar.'],
@@ -1273,29 +1270,28 @@ const views = {
     const field = (label, name, type = 'text', auto = '') =>
       `<label class="field"><span>${label}</span><input type="${type}" name="${name}" autocomplete="${auto}"></label>`;
     return `
-    ${banner({ title: ['Cafés'], sub: 'NUFORM for the bar and the table.', crumb: 'Cafés', src: 'assets/p/wide-cafe.webp', side: 'mid',
-      mpos: '100% 50%', alt: 'The four NUFORM bottles in a row on a terrazzo café counter' })}
-    <section class="statement cf-statement">
-      <h2 class="display" data-rv>${rvLines('The bottle', 'for the bar.', 'The sachet', 'for the table.')}</h2>
-      <div class="cf-lead" data-rv>
-        <p class="statement-sub">A natural liquid sweetener made for the coffee bar. It goes straight into hot or iced drinks, in one measured dose.</p>
-        <a class="arrow" href="#enquire" data-cf-jump>Enquire about stocking NUFORM</a>
+    <section class="cf-hero cf-dark">
+      <img class="cf-hero-media" ${pic(P + 'wide-cafe-bar.webp', '100vw')} alt="The four NUFORM bottles in a row on a stainless steel coffee bar" fetchpriority="high">
+      <div class="cf-hero-copy">
+        <p class="cf-kick">Cafés</p>
+        <h1 class="display" data-rv>${rvLines('For the bar.', 'For the table.')}</h1>
+        <div class="cf-hero-foot">
+          <p>A natural liquid sweetener made for the coffee bar. It goes straight into hot or iced drinks, in one measured dose.</p>
+          <a class="arrow" href="#enquire" data-cf-jump>Enquire about stocking NUFORM</a>
+        </div>
       </div>
     </section>
-    ${bar('Two formats')}
-    <section class="cf-duo">
-      ${duo.map(([kick, h, src, alt, body, facts, [label, href]], i) => `
-      <article class="cf-format">
-        <a class="cf-shot" href="${href}"><img ${pic(src, '(max-width: 760px) 100vw, 34vw')} alt="${alt}" loading="lazy"></a>
-        <div class="cf-format-copy">
-          <p class="cf-kick"><b>0${i + 1}</b>${kick}</p>
-          <h3 class="serif">${h}</h3>
-          <p>${body}</p>
-          <table class="facts"><tbody>${facts.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</tbody></table>
-          <a class="arrow" href="${href}">${label}</a>
-        </div>
-      </article>`).join('')}
-    </section>
+    ${duo.map(([kick, h, src, alt, body, facts, [label, href], dark], i) => `
+    <section class="cf-split ${dark ? 'cf-dark' : 'flip'}">
+      <a class="cf-shot" href="${href}"><img ${pic(src, '(max-width: 760px) 100vw, 50vw')} alt="${alt}" loading="lazy"></a>
+      <div class="cf-split-copy">
+        <p class="cf-kick"><b>0${i + 1}</b>${kick}</p>
+        <h2 class="display" data-rv>${rvLines(...h)}</h2>
+        <p class="cf-body">${body}</p>
+        <table class="facts"><tbody>${facts.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</tbody></table>
+        <a class="arrow" href="${href}">${label}</a>
+      </div>
+    </section>`).join('')}
     <section class="cf-stats-wrap">
       <ul class="cf-stats" data-rv>
         <li><b data-count="75">75</b><span>Doses in a bottle</span></li>
@@ -1305,24 +1301,25 @@ const views = {
       </ul>
     </section>
     ${bar('On the menu', [['All flavours', '#/collection']])}
-    <section class="cf-menu">
-      ${menu.map(([id, drink, src]) => { const f = FLAVORS.find(x => x.id === id); return `
-      <a class="cf-flav" href="#/product/${id}-bottle">
-        <div class="cf-flav-shot"><img ${pic(src, '(max-width: 760px) 50vw, 25vw')} alt="NUFORM No. ${f.no} ${f.name} bottle on a café counter" loading="lazy"></div>
-        <p class="cf-kick"><b>${f.no}</b>${f.name}</p>
-        <p class="cf-for">For ${drink.toLowerCase()}</p>
+    <section class="cf-board">
+      ${menu.map(([id, drink]) => { const f = FLAVORS.find(x => x.id === id); return `
+      <a class="cf-row" href="#/product/${id}-bottle">
+        <span class="cf-row-no">${f.no}</span>
+        <span class="cf-row-drink display">${drink}</span>
+        <span class="cf-row-flav">with ${f.name}</span>
+        <span class="cf-row-shot"><img ${pic(P + 'cafe-' + id + '.webp', '(max-width: 760px) 26vw, 12vw')} alt="NUFORM No. ${f.no} ${f.name} bottle beside a ${drink.toLowerCase()}" loading="lazy"></span>
       </a>`; }).join('')}
     </section>
     ${bar('Why it works on a bar')}
     <section class="specs three">
       ${cells.map(([h, b], i) => `<article class="spec"><b>0${i + 1}</b><h3>${h}</h3><p>${b}</p></article>`).join('')}
     </section>
-    ${bar('Stock NUFORM')}
-    <section class="fm-row cf-enquire" id="enquire">
-      <div class="about-shot" data-zoom="assets/p/caramel-bottle-bar.webp" data-alt="NUFORM Caramel bottle beside an espresso machine"><img ${pic('assets/p/caramel-bottle-bar.webp', '(max-width: 760px) 100vw, 50vw')} alt="NUFORM No. 04 Caramel bottle beside an espresso machine" loading="lazy"></div>
-      <div class="fm-copy">
-        <h2 class="serif">Enquire</h2>
-        <p>Tell us about your café and what you would like to pour. We will come back to you.</p>
+    <section class="cf-split cf-dark cf-enquire flip" id="enquire">
+      <div class="cf-shot"><img ${pic(P + 'cafe-stock.webp', '(max-width: 760px) 100vw, 50vw')} alt="NUFORM Caramel bottles on a steel shelf under a coffee bar" loading="lazy"></div>
+      <div class="cf-split-copy">
+        <p class="cf-kick">Stock NUFORM</p>
+        <h2 class="display" data-rv>${rvLines('Enquire')}</h2>
+        <p class="cf-body">Tell us about your café and what you would like to pour. We will come back to you.</p>
         <form class="enquiry" data-enquiry novalidate>
           ${field('Café name', 'cafe', 'text', 'organization')}
           <div class="field-row">${field('Your name', 'name', 'text', 'name')}${field('City', 'city', 'text', 'address-level2')}</div>
