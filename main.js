@@ -2137,5 +2137,4 @@ try { if (sessionStorage.getItem('nuform-notice') === 'off') $('[data-notice]').
 renderCart();
 route();
 renderWish();
-// the question arrives a moment after the page, so the site is seen behind it
-try { if (!sessionStorage.getItem('nuform-asked')) setTimeout(() => { try { if (!sessionStorage.getItem('nuform-asked')) openWelcome(); } catch {} }, 700); } catch {}
+// the opening question no longer appears on arrival (the user asked for it to go, 29 Nov 2026); the flavour finder stays at #/find
