@@ -1246,34 +1246,90 @@ const views = {
   },
 
   cafes() {
+    const P = 'assets/p/';
+    // the two formats, each with the photograph of it in use and the facts a café needs
+    const duo = [
+      ['Behind the bar', 'The 750 mL bottle', P + 'pourer-bar.webp', 'A NUFORM Vanilla bottle with the speed pourer fitted, beside an espresso machine',
+        'One bottle on the counter, one measure per drink. The speed pourer closes itself between pours and comes free with every bottle.',
+        [['Volume', '750 mL'], ['Doses', '75 × 10 mL'], ['Pourer', 'Included'], ['Height with the pourer', '313 mm']],
+        ['See the bottles', '#/collection/bottle']],
+      ['On the table', 'The 10 mL sachet', P + 'vanilla-box-cafe.webp', 'A NUFORM Vanilla carton and a sachet on a café table beside a coffee',
+        'One sachet sweetens one drink. For the table, the condiment station or the takeaway bag. Nothing to pump and nothing to refill.',
+        [['Carton', '20 sachets'], ['Dose', '10 mL each'], ['Opening', 'Tear notch'], ['Carton size', '225 × 125 × 70 mm']],
+        ['See the sachets', '#/collection/box']],
+    ];
+    // which drink each flavour is suggested for (the same pairings the flavour finder uses)
+    const menu = [
+      ['vanilla', 'Lattes and flat whites', P + 'vanilla-bottle-cafe.webp'],
+      ['coconut', 'Iced espresso', P + 'coconut-bottle-cafe.webp'],
+      ['pistachio', 'Matcha', P + 'pistachio-bottle-bar.webp'],
+      ['caramel', 'Dark roast', P + 'caramel-bottle-cafe.webp'],
+    ];
     const cells = [
-      ['Behind the bar', 'The 750 mL bottle holds seventy-five 10 mL doses. One measure per drink, the same every time.'],
-      ['On the table', 'Single-dose sachets for the table or the takeaway bag. Nothing to pump, nothing to refill.'],
-      ['Four flavours', 'Vanilla, Coconut, Pistachio and Caramel, on the same clean four-ingredient base.'],
+      ['One measured dose', '10 mL per drink, from the pourer or the sachet. Every cup is sweetened the same, whoever is on the bar.'],
+      ['Hot or iced', 'It is already a liquid, so it goes straight into an iced espresso or a hot latte and stirs in.'],
+      ['A clean counter', 'The weighted flap on the pourer closes between pours. Sachets tear at the notch, with no scissors.'],
     ];
     const field = (label, name, type = 'text', auto = '') =>
       `<label class="field"><span>${label}</span><input type="${type}" name="${name}" autocomplete="${auto}"></label>`;
     return `
     ${banner({ title: ['Cafés'], sub: 'NUFORM for the bar and the table.', crumb: 'Cafés', src: 'assets/p/wide-cafe.webp', side: 'mid',
       mpos: '100% 50%', alt: 'The four NUFORM bottles in a row on a terrazzo café counter' })}
-    <section class="statement">
+    <section class="statement cf-statement">
       <h2 class="display" data-rv>${rvLines('The bottle', 'for the bar.', 'The sachet', 'for the table.')}</h2>
-      <p class="statement-sub" data-rv>A natural liquid sweetener made for the coffee bar: it dissolves straight into hot or iced drinks, in one measured dose.</p>
+      <div class="cf-lead" data-rv>
+        <p class="statement-sub">A natural liquid sweetener made for the coffee bar. It goes straight into hot or iced drinks, in one measured dose.</p>
+        <a class="arrow" href="#enquire" data-cf-jump>Enquire about stocking NUFORM</a>
+      </div>
     </section>
-    ${bar('How cafés use it')}
+    ${bar('Two formats')}
+    <section class="cf-duo">
+      ${duo.map(([kick, h, src, alt, body, facts, [label, href]], i) => `
+      <article class="cf-format">
+        <a class="cf-shot" href="${href}"><img ${pic(src, '(max-width: 760px) 100vw, 34vw')} alt="${alt}" loading="lazy"></a>
+        <div class="cf-format-copy">
+          <p class="cf-kick"><b>0${i + 1}</b>${kick}</p>
+          <h3 class="serif">${h}</h3>
+          <p>${body}</p>
+          <table class="facts"><tbody>${facts.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</tbody></table>
+          <a class="arrow" href="${href}">${label}</a>
+        </div>
+      </article>`).join('')}
+    </section>
+    <section class="cf-stats-wrap">
+      <ul class="cf-stats" data-rv>
+        <li><b data-count="75">75</b><span>Doses in a bottle</span></li>
+        <li><b data-count="10">10<small>mL</small></b><span>In every drink</span></li>
+        <li><b data-count="4">4</b><span>Flavours</span></li>
+        <li><b>0<small>g</small></b><span>Sugars</span></li>
+      </ul>
+    </section>
+    ${bar('On the menu', [['All flavours', '#/collection']])}
+    <section class="cf-menu">
+      ${menu.map(([id, drink, src]) => { const f = FLAVORS.find(x => x.id === id); return `
+      <a class="cf-flav" href="#/product/${id}-bottle">
+        <div class="cf-flav-shot"><img ${pic(src, '(max-width: 760px) 50vw, 25vw')} alt="NUFORM No. ${f.no} ${f.name} bottle on a café counter" loading="lazy"></div>
+        <p class="cf-kick"><b>${f.no}</b>${f.name}</p>
+        <p class="cf-for">For ${drink.toLowerCase()}</p>
+      </a>`; }).join('')}
+    </section>
+    ${bar('Why it works on a bar')}
     <section class="specs three">
       ${cells.map(([h, b], i) => `<article class="spec"><b>0${i + 1}</b><h3>${h}</h3><p>${b}</p></article>`).join('')}
     </section>
-    ${bar('Stock NUFORM', [['See the bottles', '#/collection/bottle']])}
-    <section class="fm-row">
-      <div class="about-shot" data-zoom="assets/p/vanilla-bottle-cafe.webp" data-alt="NUFORM Vanilla bottle on a café counter"><img ${pic('assets/p/vanilla-bottle-cafe.webp', '(max-width: 760px) 100vw, 50vw')} alt="NUFORM No. 01 Vanilla bottle on a café counter" loading="lazy"></div>
+    ${bar('Stock NUFORM')}
+    <section class="fm-row cf-enquire" id="enquire">
+      <div class="about-shot" data-zoom="assets/p/caramel-bottle-bar.webp" data-alt="NUFORM Caramel bottle beside an espresso machine"><img ${pic('assets/p/caramel-bottle-bar.webp', '(max-width: 760px) 100vw, 50vw')} alt="NUFORM No. 04 Caramel bottle beside an espresso machine" loading="lazy"></div>
       <div class="fm-copy">
         <h2 class="serif">Enquire</h2>
-        <p>Tell us about your café and we will come back to you.</p>
+        <p>Tell us about your café and what you would like to pour. We will come back to you.</p>
         <form class="enquiry" data-enquiry novalidate>
           ${field('Café name', 'cafe', 'text', 'organization')}
           <div class="field-row">${field('Your name', 'name', 'text', 'name')}${field('City', 'city', 'text', 'address-level2')}</div>
           ${field('Email', 'email', 'email', 'email')}
+          <fieldset class="cf-pick"><legend>Interested in</legend>
+            ${['Bottles', 'Sachets', 'Both'].map((t, i) => `<label><input type="radio" name="interest" value="${t}" ${i === 2 ? 'checked' : ''}><span>${t}</span></label>`).join('')}
+          </fieldset>
           <label class="field"><span>Message</span><textarea name="message" rows="4"></textarea></label>
           <button class="btn" type="submit">Send enquiry</button>
           <p class="form-note" data-enquiry-note hidden>Your email app should open with the enquiry ready to send. If it does not, write to ${mailLink('Wholesale', EMAIL_INFO)}.</p>
@@ -2116,12 +2172,16 @@ document.addEventListener('change', e => {
   if (e.target.matches('[data-plan-weeks]')) plan.every = +e.target.value;
   if (e.target.matches('[data-checkout] [name="ship"]')) { co.ship = e.target.value; route(false); }
 });
+document.addEventListener('click', e => {
+  const j = e.target.closest('[data-cf-jump]'); if (!j) return;
+  e.preventDefault(); const t = $('#enquire'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
 document.addEventListener('submit', e => {
   if (!e.target.matches('[data-enquiry]')) return;
   e.preventDefault();
   // no server behind this page yet: the enquiry is handed to the visitor's own email app, addressed to the store
   const f = new FormData(e.target), v = k => (f.get(k) || '').toString().trim();
-  const body = [`Café: ${v('cafe')}`, `Name: ${v('name')}`, `City: ${v('city')}`, `Email: ${v('email')}`, '', v('message')].join('\n');
+  const body = [`Café: ${v('cafe')}`, `Name: ${v('name')}`, `City: ${v('city')}`, `Email: ${v('email')}`, `Interested in: ${v('interest')}`, '', v('message')].join('\n');
   location.href = `mailto:${EMAIL_INFO}?subject=${encodeURIComponent('Café enquiry' + (v('cafe') ? ': ' + v('cafe') : ''))}&body=${encodeURIComponent(body)}`;
   $('[data-enquiry-note]').hidden = false;
 });
