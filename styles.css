@@ -1732,7 +1732,9 @@ h1.serif, h2.serif, .claims.serif { font-family: var(--display); font-weight: 80
 /* the opening: the bar photograph edge to edge, the title set on its dark side */
 .cf-hero { position: relative; min-height: min(88vh, 900px); display: flex; align-items: flex-end; overflow: hidden; }
 .cf-hero-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 100% 50%; opacity: .94; }
-.cf-hero-copy { position: relative; width: 100%; padding: 0 var(--pad) clamp(26px, 3.4vw, 56px); display: grid; gap: clamp(14px, 1.6vw, 24px); }
+/* the lower part of the photograph is darkened so the white title reads on a bright picture */
+.cf-hero::after { content: ''; position: absolute; inset: 35% 0 0 0; background: linear-gradient(to bottom, rgba(12, 12, 11, 0), rgba(12, 12, 11, .62) 62%, rgba(12, 12, 11, .78)); pointer-events: none; }
+.cf-hero-copy { position: relative; z-index: 1; width: 100%; padding: 0 var(--pad) clamp(26px, 3.4vw, 56px); display: grid; gap: clamp(14px, 1.6vw, 24px); }
 .cf-hero h1 { font-size: clamp(38px, 5.3vw, 104px); }
 .cf-hero-foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px 48px; flex-wrap: wrap; padding-top: clamp(14px, 1.6vw, 24px); border-top: 1px solid rgba(240, 238, 233, .35); }
 .cf-hero-foot p { max-width: 40ch; font-size: clamp(15px, 1.25vw, 18px); line-height: 1.5; }
@@ -1774,6 +1776,7 @@ h1.serif, h2.serif, .claims.serif { font-family: var(--display); font-weight: 80
 .cf-enquire { scroll-margin-top: var(--header-h); }
 @media (max-width: 760px) {
   .cf-hero { display: block; min-height: 0; }
+  .cf-hero::after { display: none; }
   .cf-hero-media { position: relative; height: 78vw; object-position: 82% 50%; opacity: 1; }
   .cf-hero-copy { padding-top: 22px; }
   .cf-hero h1 { font-size: 12.4vw; }

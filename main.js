@@ -1271,7 +1271,7 @@ const views = {
       `<label class="field"><span>${label}</span><input type="${type}" name="${name}" autocomplete="${auto}"></label>`;
     return `
     <section class="cf-hero cf-dark">
-      <img class="cf-hero-media" ${pic(P + 'wide-cafe-bar.webp', '100vw')} alt="The four NUFORM bottles in a row on a stainless steel coffee bar" fetchpriority="high">
+      <img class="cf-hero-media" ${pic(P + 'wide-cafe-bar.webp', '100vw')} alt="The four NUFORM bottles in a row on a green marble coffee bar" fetchpriority="high">
       <div class="cf-hero-copy">
         <p class="cf-kick">Cafés</p>
         <h1 class="display" data-rv>${rvLines('For the bar.', 'For the table.')}</h1>
@@ -1315,7 +1315,7 @@ const views = {
       ${cells.map(([h, b], i) => `<article class="spec"><b>0${i + 1}</b><h3>${h}</h3><p>${b}</p></article>`).join('')}
     </section>
     <section class="cf-split cf-dark cf-enquire flip" id="enquire">
-      <div class="cf-shot"><img ${pic(P + 'cafe-stock.webp', '(max-width: 760px) 100vw, 50vw')} alt="NUFORM Caramel bottles on a steel shelf under a coffee bar" loading="lazy"></div>
+      <div class="cf-shot"><img ${pic(P + 'cafe-stock.webp', '(max-width: 760px) 100vw, 50vw')} alt="NUFORM Caramel bottles on a walnut shelf behind a coffee bar" loading="lazy"></div>
       <div class="cf-split-copy">
         <p class="cf-kick">Stock NUFORM</p>
         <h2 class="display" data-rv>${rvLines('Enquire')}</h2>
