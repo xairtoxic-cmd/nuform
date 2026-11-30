@@ -285,6 +285,9 @@ const EMAIL = 'hello@drinknuform.com';
 // two more names on the same inbox (the user set them up 29 Nov 2026): business enquiries, and privacy requests
 const EMAIL_INFO = 'info@drinknuform.com', EMAIL_PRIVACY = 'privacy@drinknuform.com';
 const mailLink = (subject = '', to = EMAIL) => `<a href="mailto:${to}${subject ? '?subject=' + encodeURIComponent(subject) : ''}">${to}</a>`;
+// where the footer sign-up saves addresses: a Google Form's "formResponse" address and the name of its email
+// question (entry.NNNN). Empty until the user creates the form.
+const SIGNUP = { url: '', field: '' };
 const POLICY = {
   shipping: ['Shipping', 'Where we deliver and what it costs.', [
     ['Where we ship', '<p>We ship worldwide.</p>'],
@@ -2088,9 +2091,16 @@ document.addEventListener('keydown', e => {
 });
 $('[data-newsletter]').addEventListener('submit', e => {
   e.preventDefault();
-  const note = $('[data-newsletter-note]');
-  note.textContent = 'Sign-up is not connected yet. Nothing was sent.';
-  note.hidden = false;
+  const note = $('[data-newsletter-note]'), box = $('#nl-email'), email = box.value.trim();
+  const say = t => { note.textContent = t; note.hidden = false; };
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return say('Please enter a valid email address.');
+  // until SIGNUP is filled in there is nowhere to save the address, and the page says so
+  if (!SIGNUP.url || !SIGNUP.field) return say('Sign-up is not connected yet. Nothing was sent.');
+  const data = new FormData(); data.append(SIGNUP.field, email);
+  // a Google Form answers without letting the page read the reply, so a sent request is taken as saved
+  fetch(SIGNUP.url, { method: 'POST', mode: 'no-cors', body: data })
+    .then(() => { box.value = ''; say('Thank you. You are on the list.'); })
+    .catch(() => say('That did not go through. Please try again, or write to ' + EMAIL + '.'));
 });
 document.addEventListener('input', e => {
   if (e.target.matches('[data-search-input]')) runSearch();
